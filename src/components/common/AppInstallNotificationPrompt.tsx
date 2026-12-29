@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Bell, X, Sparkles, Share2, Monitor, Smartphone, ExternalLink, HelpCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Download, Bell, X, Share2, Monitor, Smartphone, ExternalLink, HelpCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { requestNotificationPermission, dispatchNativeNotification } from '../../services/notificationService';
 import { triggerHaptic } from '../../utils/haptics';
 import { getApkDownloadUrl, getGitHubRawApkUrl } from '../../utils/downloadUrls';
@@ -177,26 +177,22 @@ export const AppInstallNotificationPrompt: React.FC = () => {
   const needsInstall = isAndroidNonNative ? true : !isInstalled;
 
   const bannerTitle = isAndroidNonNative
-    ? isStandalonePwa
-      ? 'Switch to Native Android App (.apk)'
-      : 'Download Native Android App (.apk)'
-    : needsInstall && needsNotification
-    ? 'Download App & Enable Notifications'
-    : needsInstall
-    ? 'Download or Install Cadence App'
-    : 'Turn On Reminder Notifications';
+    ? 'Get Cadence for Android (.apk)'
+    : deviceInfo.isIOS
+    ? 'Install Cadence PWA on iOS'
+    : 'Get Cadence on Android & iOS';
 
   const bannerDesc = isAndroidNonNative
-    ? isStandalonePwa
-      ? 'You are running the browser PWA shortcut. Install the official Android APK (16 MB) for hardware back navigation & native alarms.'
-      : 'Install the pure native Android app (.apk) directly on your phone with zero browser frame.'
-    : needsInstall
-    ? 'Choose between the native Android APK package or instant Home Screen PWA.'
-    : 'Get timely alerts on this device even when the app is in the background.';
+    ? 'Download the signed Android APK directly on your phone.'
+    : deviceInfo.isIOS
+    ? 'Tap Share in Safari, then Add to Home Screen for the full-screen iOS app.'
+    : 'Download the Android APK or install as a PWA on iPhone/iPad & Desktop.';
+
+  if (isNativeApp || isStandalonePwa) return null;
 
   return (
     <>
-      {/* Top Banner */}
+      {/* Top Banner — shown in browser only, hidden in installed native/PWA */}
       {!isDismissed && (needsNotification || needsInstall) && (
         <div
           style={{
@@ -230,7 +226,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
                 {isAndroidNonNative ? (
                   <Smartphone size={16} color="var(--success, #10b981)" />
                 ) : (
-                  <Sparkles size={16} color="var(--accent, #0d9488)" />
+                  <Download size={16} color="var(--accent, #0d9488)" />
                 )}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
