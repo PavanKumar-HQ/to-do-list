@@ -481,7 +481,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onOpenQuickAdd }) =>
           </h2>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', maxWidth: '100%' }}>
           {onOpenQuickAdd && (
             <button
               onClick={() => onOpenQuickAdd('event', selectedDate)}
@@ -957,7 +957,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onOpenQuickAdd }) =>
           <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
             Agenda for {formatDisplayDate(selectedDate)}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', maxWidth: '100%' }}>
             {onOpenQuickAdd && (
               <button
                 onClick={() => onOpenQuickAdd('event', selectedDate)}
@@ -1327,7 +1327,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onOpenQuickAdd }) =>
             <div className="sheet-handle" />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', maxWidth: '100%' }}>
                 <CalendarIcon size={18} color="var(--accent)" />
                 <h3 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                   {isEditingDetail ? 'Edit Event' : 'Event Details'}
@@ -1500,7 +1500,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onOpenQuickAdd }) =>
 
                 {/* Reminder status summary */}
                 <div style={{ background: 'var(--bg-surface)', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', maxWidth: '100%' }}>
                     {detailModalEvent.reminderSchedule?.enabled ? <Bell size={16} color="var(--accent)" /> : <BellOff size={16} color="var(--text-muted)" />}
                     <div>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>

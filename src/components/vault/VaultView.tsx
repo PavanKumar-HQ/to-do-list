@@ -222,7 +222,7 @@ export const VaultView: React.FC = () => {
   };
 
   return (
-    <div className="view-container animate-fade-in" style={{ paddingBottom: '90px' }}>
+    <div className="page-wrapper view-container animate-fade-in" style={{ paddingBottom: '90px' }}>
       {/* Top Action Bar: Search + Add Button */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
         <div style={{ position: 'relative', flex: 1 }}>

@@ -250,11 +250,11 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
       )}
 
       {/* 1-Tap Mood Check-in */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
         <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
           How&apos;s your energy?
         </span>
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {MOOD_OPTIONS.map((m) => {
             const Icon = m.icon;
             const active = todayJournal?.mood === m.id;
@@ -264,7 +264,7 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
                 type="button"
                 onClick={() => handleMoodPick(m.id)}
                 className={`btn btn-pill ${active ? 'btn-pill-primary' : ''}`}
-                style={{ padding: '5px 10px', fontSize: '11.5px', gap: '4px' }}
+                style={{ padding: '6px 10px', minHeight: '38px', fontSize: '11.5px', gap: '4px', flexShrink: 0 }}
                 aria-label={`Mood ${m.label}`}
                 title={m.label}
               >
