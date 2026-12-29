@@ -11,7 +11,6 @@ import { NameOnboardingModal } from './components/common/NameOnboardingModal';
 import { ViewSkeleton } from './components/common/ViewSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { InAppReminderAlert } from './components/common/InAppReminderAlert';
-import { AppInstallNotificationPrompt } from './components/common/AppInstallNotificationPrompt';
 import { applyAccentToDocument } from './utils/theme';
 import { lazyRetry } from './utils/lazyRetry';
 
@@ -31,7 +30,6 @@ const GoalsView = lazyRetry(() => import('./components/goals/GoalsView').then(m 
 const TrashView = lazyRetry(() => import('./components/trash/TrashView').then(m => ({ default: m.TrashView })), 'TrashView');
 const SettingsView = lazyRetry(() => import('./components/settings/SettingsView').then(m => ({ default: m.SettingsView })), 'SettingsView');
 const OpenLoopsView = lazyRetry(() => import('./components/loops/OpenLoopsView').then(m => ({ default: m.OpenLoopsView })), 'OpenLoopsView');
-const CanvasView = lazyRetry(() => import('./components/canvas/CanvasView').then(m => ({ default: m.CanvasView })), 'CanvasView');
 const FamilyView = lazyRetry(() => import('./components/family/FamilyView').then(m => ({ default: m.FamilyView })), 'FamilyView');
 const DocumentsView = lazyRetry(() => import('./components/documents/DocumentsView').then(m => ({ default: m.DocumentsView })), 'DocumentsView');
 const VaultView = lazyRetry(() => import('./components/vault/VaultView').then(m => ({ default: m.VaultView })), 'VaultView');
@@ -144,6 +142,11 @@ export function AppContent() {
   useEffect(() => {
     applyAccentToDocument(settings?.accentColor);
   }, [settings?.accentColor]);
+
+  // Reset scroll position when switching views so headers aren't pushed under the sticky bar
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [currentScreen]);
 
   // Android Native Hardware / Gesture Back Button handling
   useEffect(() => {
@@ -336,9 +339,6 @@ export function AppContent() {
       case 'goals':
         content = <GoalsView />;
         break;
-      case 'canvas':
-        content = <CanvasView />;
-        break;
       case 'family':
         content = <FamilyView />;
         break;
@@ -404,9 +404,6 @@ export function AppContent() {
           onToggleTheme={handleToggleTheme}
         />
 
-        {/* PWA Download / Install App and Notification Permission Prompt */}
-        <AppInstallNotificationPrompt />
-
         <main style={{ flex: 1, minWidth: 0 }}>
           {renderActiveView()}
         </main>
@@ -418,21 +415,23 @@ export function AppContent() {
           onOpenMoreSheet={() => setIsMoreSheetOpen(true)}
         />
 
-        {/* Persistent Floating Quick Add Button - Directly opens Task Creation */}
-        <button
-          onClick={() => {
-            triggerHaptic('medium');
-            openQuickAddWithType('task');
-          }}
-          className="fab-quick-add"
-          aria-label="Create new task"
-          title="Create New Task (+)"
-        >
-          <Plus
-            size={26}
-            strokeWidth={2.5}
-          />
-        </button>
+        {/* Persistent Floating Quick Add Button - Hidden on Settings & Trash */}
+        {currentScreen !== 'settings' && currentScreen !== 'trash' && (
+          <button
+            onClick={() => {
+              triggerHaptic('medium');
+              openQuickAddWithType('task');
+            }}
+            className="fab-quick-add"
+            aria-label="Create new task"
+            title="Create New Task (+)"
+          >
+            <Plus
+              size={26}
+              strokeWidth={2.5}
+            />
+          </button>
+        )}
       </div>
 
       {/* In-App Reminder Alert System */}

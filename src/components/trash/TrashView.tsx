@@ -38,7 +38,6 @@ export const TrashView: React.FC = () => {
       goals,
       routines,
       journal,
-      canvases,
       warranties,
       familyMembers,
       careReminders,
@@ -58,7 +57,6 @@ export const TrashView: React.FC = () => {
       db.goals.filter(g => !!g.deletedAt).toArray(),
       db.routines.filter(r => !!r.deletedAt).toArray(),
       db.journalEntries.filter(j => !!j.deletedAt).toArray(),
-      db.canvases.filter(c => !!c.deletedAt).toArray(),
       db.warranties.filter(w => !!w.deletedAt).toArray(),
       db.familyMembers.filter(f => !!f.deletedAt).toArray(),
       db.careReminders.filter(cr => !!cr.deletedAt).toArray(),
@@ -79,7 +77,6 @@ export const TrashView: React.FC = () => {
     goals.forEach(g => items.push({ id: g.id, table: 'goals', type: 'Goal', title: g.title, deletedAt: g.deletedAt }));
     routines.forEach(r => items.push({ id: r.id, table: 'routines', type: 'Routine', title: r.title, deletedAt: r.deletedAt }));
     journal.forEach(j => items.push({ id: j.id, table: 'journalEntries', type: 'Journal', title: j.title || `Entry for ${j.date}`, deletedAt: j.deletedAt }));
-    canvases.forEach(c => items.push({ id: c.id, table: 'canvases', type: 'Canvas', title: c.name, deletedAt: c.deletedAt }));
     warranties.forEach(w => items.push({ id: w.id, table: 'warranties', type: 'Warranty', title: `${w.itemName} (${w.brand || ''})`, deletedAt: w.deletedAt }));
     familyMembers.forEach(f => items.push({ id: f.id, table: 'familyMembers', type: 'Family Member', title: `${f.name} (${f.relationship})`, deletedAt: f.deletedAt }));
     careReminders.forEach(cr => items.push({ id: cr.id, table: 'careReminders', type: 'Care Reminder', title: cr.title, deletedAt: cr.deletedAt }));
@@ -203,7 +200,7 @@ export const TrashView: React.FC = () => {
           <Trash2 className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
           <div className="font-semibold text-foreground text-sm">Trash is completely empty</div>
           <div className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Deleted tasks, expenses, notes, canvases, warranties, family records, and documents enter here before permanent removal.
+            Deleted tasks, expenses, notes, warranties, family records, and documents enter here before permanent removal.
           </div>
         </div>
       ) : filteredItems.length === 0 ? (

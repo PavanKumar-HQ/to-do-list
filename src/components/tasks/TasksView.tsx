@@ -67,68 +67,29 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
   // Toggle completion
   const handleToggleComplete = async (task: TaskItem) => {
     const isNowCompleted = task.status !== 'completed';
-    const nowIso = new Date().toISOString();
 
-    if (isNowCompleted && task.recurrence && task.recurrence !== 'none') {
-      // Recurring task: complete current, generate next occurrence
-      const nextDate = calculateNextOccurrence(task.dueDate || todayStr, task.recurrence);
-      await db.tasks.update(task.id, {
-        status: 'completed',
-        completedAt: nowIso,
-        updatedAt: nowIso
-      });
-
-      const nextTask: TaskItem = {
-        ...task,
-        id: generateId(),
-        status: 'todo',
-        dueDate: nextDate,
-        subtasks: task.subtasks.map((s) => ({ ...s, completed: false })),
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        completedAt: undefined
-      };
-      await db.tasks.add(nextTask);
-      await logAudit('complete', 'task', task.id, `Completed recurring task and scheduled next for ${nextDate}`);
-
-      cancelTaskNotification(task.id);
-      eventBus.emit('TASK_MUTATED', { type: 'TASK_MUTATED', action: 'complete', entityId: task.id });
-      showToast(`Recurring task completed. Next scheduled for ${nextDate}`);
+    if (isNowCompleted) {
+      const { nextTask } = await TaskRepository.complete(task.id);
+      if (nextTask && nextTask.dueDate) {
+        showToast(`Recurring task completed. Next scheduled for ${nextTask.dueDate}`);
+      } else {
+        showToast('Task marked as completed', {
+          actionLabel: 'Undo',
+          onAction: async () => {
+            await TaskRepository.update(task.id, {
+              status: 'todo',
+              completedAt: undefined
+            });
+          }
+        });
+      }
       return;
     }
 
-    // Normal non-recurring task
-    await db.tasks.update(task.id, {
-      status: isNowCompleted ? 'completed' : 'todo',
-      completedAt: isNowCompleted ? nowIso : undefined,
-      updatedAt: nowIso
+    await TaskRepository.update(task.id, {
+      status: 'todo',
+      completedAt: undefined
     });
-
-    await logAudit(
-      isNowCompleted ? 'complete' : 'update',
-      'task',
-      task.id,
-      `${isNowCompleted ? 'Completed' : 'Reopened'} task: ${task.title}`
-    );
-
-    if (isNowCompleted) {
-      cancelTaskNotification(task.id);
-      eventBus.emit('TASK_MUTATED', { type: 'TASK_MUTATED', action: 'complete', entityId: task.id });
-      showToast('Task marked as completed', {
-        actionLabel: 'Undo',
-        onAction: async () => {
-          await db.tasks.update(task.id, {
-            status: 'todo',
-            completedAt: undefined,
-            updatedAt: new Date().toISOString()
-          });
-          await logAudit('update', 'task', task.id, `Undid task completion: ${task.title}`);
-          eventBus.emit('TASK_MUTATED', { type: 'TASK_MUTATED', action: 'update', entityId: task.id });
-        }
-      });
-    } else {
-      eventBus.emit('TASK_MUTATED', { type: 'TASK_MUTATED', action: 'update', entityId: task.id });
-    }
   };
 
   // Safe delete (moves to trash)
@@ -263,11 +224,12 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
         <Plus size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
         <input
           type="text"
-          placeholder={activeTab === 'today' ? 'Add a task for Today... (press Enter)' : 'Add a new task... (press Enter)'}
+          placeholder={activeTab === 'today' ? 'Add a task for Today...' : 'Add a new task...'}
           value={inlineTaskTitle}
           onChange={(e) => setInlineTaskTitle(e.target.value)}
           style={{
             flex: 1,
+            minWidth: 0,
             background: 'transparent',
             border: 'none',
             outline: 'none',
@@ -290,11 +252,10 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
       <div
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '6px',
-          overflowX: 'auto',
           paddingBottom: '8px',
-          marginBottom: '16px',
-          scrollbarWidth: 'none'
+          marginBottom: '16px'
         }}
       >
         {tabs.map((tab) => (
@@ -319,7 +280,9 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
             </div>
             <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
               {activeTab === 'today'
-                ? 'You have completed everything scheduled for today.'
+                ? allTasks.some((t) => t.dueDate === todayStr && t.status === 'completed')
+                  ? 'You have completed everything scheduled for today.'
+                  : 'No tasks scheduled for today yet.'
                 : activeTab === 'overdue'
                 ? 'No overdue tasks. You are right on schedule!'
                 : 'No tasks found in this view.'}

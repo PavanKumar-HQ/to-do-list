@@ -5,6 +5,7 @@ import { db, generateId, logAudit } from '../db/db';
 import type { CommitmentItem } from '../types';
 import { LIMITS, sanitizeObject } from '../services/securityService';
 import { multiTabSync } from '../services/multiTabService';
+import { getTodayDateString, getOffsetDateString } from '../utils/dates';
 
 export class CommitmentRepository {
   private static validate(data: Partial<CommitmentItem>): void {
@@ -73,8 +74,8 @@ export class CommitmentRepository {
   }
 
   public static async queryDueThisWeek(): Promise<CommitmentItem[]> {
-    const today = new Date().toISOString().split('T')[0];
-    const sevenDaysLater = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+    const today = getTodayDateString();
+    const sevenDaysLater = getOffsetDateString(7);
     return db.commitments
       .filter(c => c.status === 'pending' && !c.deletedAt && c.promisedDate >= today && c.promisedDate <= sevenDaysLater)
       .toArray();

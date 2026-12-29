@@ -148,7 +148,7 @@ export const GoalsView: React.FC = () => {
                 color: 'var(--accent)'
               }}
             >
-              Saral Suite
+              Cadence Suite
             </span>
           </div>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '4px 0 0' }}>
@@ -174,10 +174,10 @@ export const GoalsView: React.FC = () => {
       <div
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '6px',
           marginBottom: '20px',
-          overflowX: 'auto',
-          paddingBottom: '6px',
+          paddingBottom: '10px',
           borderBottom: '1px solid var(--border-subtle)'
         }}
       >

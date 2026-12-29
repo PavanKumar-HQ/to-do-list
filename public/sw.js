@@ -1,5 +1,5 @@
-// Service Worker for Saral Life OS - Offline First
-const CACHE_NAME = 'saral-cache-v11';
+// Service Worker for Cadence Life OS - Offline First
+const CACHE_NAME = 'cadence-cache-v1';
 
 self.addEventListener('install', (event) => {
   // In development, skip caching
@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Never intercept APK files or large binary downloads - allow native streaming download directly
-  if (url.pathname.endsWith('.apk') || url.pathname.includes('saral-life-os.apk')) {
+  if (url.pathname.endsWith('.apk') || url.pathname.includes('cadence-life-os.apk')) {
     return;
   }
 
@@ -233,7 +233,7 @@ self.addEventListener('notificationclick', (event) => {
 
 // Mobile Push Notification Event Handler
 self.addEventListener('push', (event) => {
-  let data = { title: 'Saral Reminder', body: 'You have a scheduled reminder.' };
+  let data = { title: 'Cadence Reminder', body: 'You have a scheduled reminder.' };
   if (event.data) {
     try {
       data = event.data.json();
@@ -247,7 +247,7 @@ self.addEventListener('push', (event) => {
     icon: './icon-512.svg',
     badge: './icon-512.svg',
     vibrate: [200, 100, 200, 100, 200],
-    tag: data.tag || 'saral-reminder',
+    tag: data.tag || 'cadence-reminder',
     data: data.data || {},
     actions: [
       { action: 'complete', title: 'Complete' },
@@ -255,5 +255,5 @@ self.addEventListener('push', (event) => {
     ]
   };
 
-  event.waitUntil(self.registration.showNotification(data.title || 'Saral Reminder', options));
+  event.waitUntil(self.registration.showNotification(data.title || 'Cadence Reminder', options));
 });

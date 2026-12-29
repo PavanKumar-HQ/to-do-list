@@ -5,6 +5,7 @@ import { db, generateId, logAudit } from '../db/db';
 import type { ExpenseItem, PaymentMethod } from '../types';
 import { LIMITS, sanitizeObject } from '../services/securityService';
 import { multiTabSync } from '../services/multiTabService';
+import { getTodayDateString } from '../utils/dates';
 
 export class ExpenseRepository {
   /**
@@ -182,7 +183,7 @@ export class ExpenseRepository {
     const duplicated: ExpenseItem = {
       ...existing,
       id: generateId(),
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayDateString(),
       createdAt: now,
       updatedAt: now,
       deletedAt: undefined

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.saral.lifeos',
-  appName: 'Saral',
+  appName: 'Cadence',
   webDir: 'dist',
   server: {
     androidScheme: 'https'

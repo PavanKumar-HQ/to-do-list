@@ -3,7 +3,7 @@ import { Bell, Check, Clock, X, Volume2, VolumeX, ChevronUp } from 'lucide-react
 import { db } from '../../db/db';
 import { getTodayDateString } from '../../utils/dates';
 import { eventBus } from '../../services/eventBus';
-import { handleNotificationAction } from '../../services/notificationService';
+import { handleNotificationAction, clearNagRecord } from '../../services/notificationService';
 import { startAlarmRinging, stopAlarmRinging } from '../../services/soundService';
 import { useToast } from './ToastContext';
 
@@ -114,15 +114,18 @@ export const InAppReminderAlert: React.FC = () => {
     stopAlarmRinging();
     setIsRinging(false);
     if (currentAlert?.id) {
-      try {
-        await db.reminders.update(currentAlert.id, {
-          status: 'dismissed',
-          updatedAt: new Date().toISOString()
-        });
-        eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: currentAlert.id });
-      } catch {}
+      clearNagRecord(currentAlert.id);
+      if (currentAlert.type !== 'task') {
+        try {
+          await db.reminders.update(currentAlert.id, {
+            status: 'dismissed',
+            updatedAt: new Date().toISOString()
+          });
+          eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: currentAlert.id });
+        } catch {}
+      }
     }
-    showToast('Alarm turned off', { type: 'info' });
+    showToast('Alert dismissed', { type: 'info' });
     setCurrentAlert(null);
   };
 

@@ -203,23 +203,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           });
         }
 
-        // Canvases
-        if (typeFilter === 'all') {
-          const canvases = await db.canvases
-            .filter((c) => !c.deletedAt && c.name.toLowerCase().includes(term))
-            .limit(10)
-            .toArray();
-          canvases.forEach((c) => {
-            found.push({
-              id: c.id,
-              type: 'canvas',
-              title: c.name,
-              subtitle: `Canvas · Visual drawing with ${c.objects.length} elements`,
-              date: c.updatedAt.slice(0, 10)
-            });
-          });
-        }
-
         // Warranties
         if (typeFilter === 'all') {
           const warranties = await db.warranties

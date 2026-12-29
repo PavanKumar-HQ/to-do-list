@@ -5,6 +5,7 @@ import { db, generateId, logAudit } from '../db/db';
 import type { OpenLoopItem, OpenLoopType, ConsequenceLevel } from '../types';
 import { LIMITS, sanitizeObject } from '../services/securityService';
 import { multiTabSync } from '../services/multiTabService';
+import { getTodayDateString } from '../utils/dates';
 
 export class OpenLoopRepository {
   private static validate(data: Partial<OpenLoopItem>): void {
@@ -98,7 +99,7 @@ export class OpenLoopRepository {
   }
 
   public static async queryOpen(): Promise<OpenLoopItem[]> {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayDateString();
     return db.openLoops
       .filter(l => !l.deletedAt && (l.status === 'open' || (l.status === 'snoozed' && !!l.snoozedUntil && l.snoozedUntil <= today)))
       .toArray();

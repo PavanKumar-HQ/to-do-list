@@ -4,7 +4,7 @@
  * custom domains, local development, and trailing slashes.
  */
 export function getApkDownloadUrl(): string {
-  if (typeof window === 'undefined') return './saral-life-os.apk';
+  if (typeof window === 'undefined') return './cadence-life-os.apk';
 
   try {
     const cleanUrl = window.location.href.split('#')[0].split('?')[0];
@@ -16,9 +16,9 @@ export function getApkDownloadUrl(): string {
       ? cleanUrl
       : `${cleanUrl}/`;
 
-    return new URL('saral-life-os.apk', baseDir).href;
+    return new URL('cadence-life-os.apk', baseDir).href;
   } catch {
-    return './saral-life-os.apk';
+    return './cadence-life-os.apk';
   }
 }
 
@@ -26,5 +26,5 @@ export function getApkDownloadUrl(): string {
  * Direct GitHub mirror link in case the static host has MIME-type or cache restrictions
  */
 export function getGitHubRawApkUrl(): string {
-  return 'https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/saral-life-os.apk';
+  return 'https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk';
 }

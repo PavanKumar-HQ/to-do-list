@@ -13,9 +13,16 @@ import {
   Upload
 } from 'lucide-react';
 import { db, logAudit } from '../../db/db';
-import { getTodayDateString, formatDisplayDate, calculateNextOccurrence } from '../../utils/dates';
+import { getTodayDateString, getOffsetDateString, formatDisplayDate, calculateNextOccurrence } from '../../utils/dates';
 import { useToast } from '../common/ToastContext';
-import { requestNotificationPermission, getNotificationPermissionStatus, playGentleChime } from '../../services/notificationService';
+import {
+  requestNotificationPermission,
+  getNotificationPermissionStatus,
+  playGentleChime,
+  clearNagRecord,
+  refreshNextReminderTimer
+} from '../../services/notificationService';
+import { eventBus } from '../../services/eventBus';
 import { getConfiguredAlarmTone, saveCustomDeviceTone, testAlarmSound, type AlarmToneType } from '../../services/soundService';
 import type { ReminderItem, RecurrenceType } from '../../types';
 
@@ -59,7 +66,9 @@ export const RemindersView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = 
     return db.reminders.filter((r) => !r.deletedAt).toArray();
   }, []) || [];
 
-  const activeReminders = reminders.filter((r) => r.status === 'active' || r.status === 'snoozed');
+  const activeReminders = reminders
+    .filter((r) => r.status === 'active' || r.status === 'snoozed')
+    .sort((a, b) => `${a.date} ${a.time || '23:59'}`.localeCompare(`${b.date} ${b.time || '23:59'}`));
   const pastReminders = reminders.filter((r) => r.status === 'completed' || r.status === 'dismissed');
 
   const handleRequestPermission = async () => {
@@ -85,6 +94,9 @@ export const RemindersView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = 
         updatedAt: nowIso
       });
       await logAudit('complete', 'reminder', reminder.id, `Completed recurring reminder and rescheduled for ${nextDate}`);
+      clearNagRecord(reminder.id);
+      eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: reminder.id, action: 'complete' });
+      refreshNextReminderTimer();
       showToast(`Completed! Next reminder on ${nextDate}`);
       return;
     }
@@ -94,6 +106,9 @@ export const RemindersView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = 
       updatedAt: nowIso
     });
     await logAudit('complete', 'reminder', reminder.id, `Completed reminder: ${reminder.title}`);
+    clearNagRecord(reminder.id);
+    eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: reminder.id, action: 'complete' });
+    refreshNextReminderTimer();
     showToast('Reminder completed');
   };
 
@@ -102,12 +117,18 @@ export const RemindersView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = 
       status: 'dismissed',
       updatedAt: new Date().toISOString()
     });
+    clearNagRecord(id);
+    eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: id, action: 'update' });
+    refreshNextReminderTimer();
     showToast('Reminder dismissed');
   };
 
   const handleDelete = async (id: string, title: string) => {
     await db.reminders.update(id, { deletedAt: new Date().toISOString() });
     await logAudit('delete', 'reminder', id, `Deleted reminder: ${title}`);
+    clearNagRecord(id);
+    eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: id, action: 'delete' });
+    refreshNextReminderTimer();
     showToast('Reminder moved to trash');
   };
 
@@ -122,20 +143,17 @@ export const RemindersView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = 
       const h = String(now.getHours()).padStart(2, '0');
       const m = String(now.getMinutes()).padStart(2, '0');
       targetTimeStr = `${h}:${m}`;
-      targetDateStr = todayStr;
+      targetDateStr = getOffsetDateString(0, now);
     } else if (minutes === 'tomorrow') {
-      now.setDate(now.getDate() + 1);
-      targetDateStr = now.toISOString().slice(0, 10);
+      targetDateStr = getOffsetDateString(1, now);
       targetTimeStr = '09:00';
     } else if (minutes === 'weekend') {
       const day = now.getDay();
       const daysToSaturday = (6 - day + 7) % 7 || 7;
-      now.setDate(now.getDate() + daysToSaturday);
-      targetDateStr = now.toISOString().slice(0, 10);
+      targetDateStr = getOffsetDateString(daysToSaturday, now);
       targetTimeStr = '10:00';
     } else if (minutes === 'next_week') {
-      now.setDate(now.getDate() + 7);
-      targetDateStr = now.toISOString().slice(0, 10);
+      targetDateStr = getOffsetDateString(7, now);
       targetTimeStr = '09:00';
     }
 
@@ -149,6 +167,9 @@ export const RemindersView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = 
       updatedAt: new Date().toISOString()
     });
 
+    clearNagRecord(reminder.id);
+    eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: reminder.id, action: 'snooze' });
+    refreshNextReminderTimer();
     await logAudit('update', 'reminder', reminder.id, `Snoozed reminder "${reminder.title}" to ${targetDateStr} ${targetTimeStr}`);
     showToast(`Snoozed until ${formatDisplayDate(targetDateStr)} ${targetTimeStr}`);
     setSnoozeModalReminder(null);

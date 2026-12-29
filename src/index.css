@@ -179,6 +179,7 @@ html, body {
   background-color: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-family);
+  font-variant-numeric: tabular-nums;
   font-size: 14.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -267,20 +268,29 @@ input:focus, textarea:focus, select:focus {
   transform: scale(0.98);
 }
 
+.btn:disabled,
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .btn-primary {
   background: var(--accent);
   color: #ffffff;
   border: 1px solid transparent;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
 }
 .btn-primary:hover {
   background: var(--accent-hover);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.32);
 }
 
 .btn-secondary {
   background: var(--btn-bg-secondary);
   color: var(--btn-text-secondary);
   border: 1px solid var(--btn-border-secondary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .btn-secondary:hover {
   background: var(--btn-hover-secondary);
@@ -538,7 +548,18 @@ input:focus, textarea:focus, select:focus {
   min-width: 0;
   max-width: 100vw;
   overflow-x: clip;
-  padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 16px) + 20px);
+  padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 16px) + 84px);
+}
+
+@media (max-width: 767px) {
+  .btn-sm,
+  .btn-pill {
+    min-height: 44px;
+  }
+  .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .app-header {
@@ -583,7 +604,9 @@ input:focus, textarea:focus, select:focus {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -688,7 +711,9 @@ input:focus, textarea:focus, select:focus {
 }
 
 .drawer-left {
-  background: var(--bg-surface);
+  background: var(--bg-surface) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   width: 82vw;
   max-width: 310px;
   height: 100%;

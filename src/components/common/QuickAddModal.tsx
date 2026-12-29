@@ -14,7 +14,6 @@ import {
   Compass,
   AlertCircle,
   Plus,
-  Sparkles,
   Search,
   Tag,
   MapPin,
@@ -26,16 +25,7 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, generateId, logAudit } from '../../db/db';
 import { parseNaturalQuickInput } from '../../utils/naturalParser';
-import { getTodayDateString } from '../../utils/dates';
-
-function getTomorrowDateString(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+import { getTodayDateString, getTomorrowDateString } from '../../utils/dates';
 import { toMinorUnits } from '../../utils/currency';
 import { useToast } from './ToastContext';
 import { EventReminderService } from '../../services/eventReminderService';
@@ -75,7 +65,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [endTime, setEndTime] = useState('');
   const [recurrence, setRecurrence] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none');
   const [personName, setPersonName] = useState('');
-  const [contextTag, setContextTag] = useState('Brandex');
+  const [contextTag, setContextTag] = useState('');
   const [eventLocation, setEventLocation] = useState('');
   const [eventCategory, setEventCategory] = useState<'meeting' | 'personal' | 'deadline' | 'health' | 'travel'>('meeting');
   const [eventRemindOneDayBefore, setEventRemindOneDayBefore] = useState(true);
@@ -391,8 +381,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   return (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="bottom-sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '92vh', overflowY: 'auto' }}>
-        <div className="sheet-handle" />
+      <div
+        className="bottom-sheet"
+        onClick={(e) => e.stopPropagation()}
+        style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+      >
+        <div className="sheet-handle" style={{ flexShrink: 0 }} />
 
         {/* 1. SCREEN 3: QUICK CAPTURE PULL DOWN (GRID VIEW) */}
         {viewMode === 'grid' && (
@@ -555,7 +549,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   }}
                   title="Parse natural text"
                 >
-                  <Sparkles size={18} />
+                  <Plus size={18} />
                 </button>
               </div>
             </div>
@@ -564,15 +558,15 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
         {/* 2. SCREEN 4: PROGRESSIVE TAILORED FORM VIEW */}
         {viewMode === 'form' && (
-          <div>
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
             {/* Header: Title + Close */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {activeType === 'task' ? 'Quick Task' : `Create ${getTypeName(activeType)}`}
                 </span>
               </div>
-              <button onClick={onClose} className="btn-ghost btn-icon" aria-label="Close modal">
+              <button onClick={onClose} className="btn-ghost btn-icon" aria-label="Close modal" style={{ minWidth: '44px', minHeight: '44px' }}>
                 <X size={20} />
               </button>
             </div>
@@ -581,11 +575,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             <div
               style={{
                 display: 'flex',
+                flexWrap: 'wrap',
                 gap: '6px',
-                overflowX: 'auto',
-                paddingBottom: '8px',
-                marginBottom: '16px',
-                scrollbarWidth: 'none'
+                paddingBottom: '10px',
+                marginBottom: '12px',
+                borderBottom: '1px solid var(--border-subtle)',
+                flexShrink: 0
               }}
             >
               {utilityItems.map((u) => {
@@ -659,8 +654,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
             )}
 
-            {/* Progressive Inputs Unique to Entity Type */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {/* Scrollable Form Body */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, overflowY: 'auto', minHeight: 0, paddingRight: '2px', paddingBottom: '12px' }}>
               {/* =======================
                   A. TASK FORM
                   ======================= */}
@@ -698,22 +693,22 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                       When?
                     </label>
-                    <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                       <button
                         type="button"
                         onClick={() => setDueDate(getTodayDateString())}
                         className={`btn btn-sm ${dueDate === getTodayDateString() ? 'btn-primary' : 'btn-secondary'}`}
-                        style={{ borderRadius: 'var(--radius-full)', padding: '6px 14px', fontSize: '13px' }}
+                        style={{ borderRadius: 'var(--radius-full)', padding: '6px 14px', fontSize: '13px', whiteSpace: 'nowrap' }}
                       >
-                        Today {dueDate === getTodayDateString() ? '•' : ''}
+                        Today
                       </button>
                       <button
                         type="button"
                         onClick={() => setDueDate(getTomorrowDateString())}
                         className={`btn btn-sm ${dueDate === getTomorrowDateString() ? 'btn-primary' : 'btn-secondary'}`}
-                        style={{ borderRadius: 'var(--radius-full)', padding: '6px 14px', fontSize: '13px' }}
+                        style={{ borderRadius: 'var(--radius-full)', padding: '6px 14px', fontSize: '13px', whiteSpace: 'nowrap' }}
                       >
-                        Tomorrow {dueDate === getTomorrowDateString() ? '•' : ''}
+                        Tomorrow
                       </button>
                       <input
                         type="date"
@@ -1606,8 +1601,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               )}
             </div>
 
-            {/* Glowing Save Pill Button */}
-            <div style={{ marginTop: '24px', marginBottom: '8px' }}>
+            {/* Pinned Sticky Save Pill Button */}
+            <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', flexShrink: 0 }}>
               <button
                 type="button"
                 onClick={() => handleSave()}
@@ -1615,10 +1610,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 style={{
                   width: '100%',
                   borderRadius: 'var(--radius-full)',
-                  padding: '14px',
+                  padding: '13px',
                   fontSize: '15px',
                   fontWeight: 600,
-                  boxShadow: '0 4px 18px rgba(20, 184, 166, 0.42)'
+                  boxShadow: '0 4px 18px rgba(20, 184, 166, 0.35)'
                 }}
                 disabled={isSubmitting}
               >

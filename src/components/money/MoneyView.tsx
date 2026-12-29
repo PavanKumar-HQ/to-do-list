@@ -20,12 +20,13 @@ import {
   Copy
 } from 'lucide-react';
 import { db, generateId, logAudit } from '../../db/db';
-import { getCurrentMonthString, getTodayDateString, formatDisplayDate, calculateNextOccurrence } from '../../utils/dates';
+import { getCurrentMonthString, getTodayDateString, formatDisplayDate, calculateNextOccurrence, formatMonthLabel } from '../../utils/dates';
 import { formatMoney, toMinorUnits, fromMinorUnits } from '../../utils/currency';
 import { useToast } from '../common/ToastContext';
 import { ItemDetailModal } from '../common/ItemDetailModal';
 import { ContextModal } from '../common/ContextModal';
 import { WarrantyRepository, ExpenseRepository } from '../../repositories';
+import { calculateSafeToSpendForecast } from '../../services/cashflowForecastService';
 import { eventBus } from '../../services/eventBus';
 import type { ExpenseItem, IncomeItem, BudgetItem, RecurringExpenseItem, CreditCardItem, SavingsGoalItem, WarrantyItem, EntityType, PaymentMethod } from '../../types';
 
@@ -33,6 +34,9 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
   const { showToast } = useToast();
   const currentMonth = getCurrentMonthString();
   const todayStr = getTodayDateString();
+
+  const settings = useLiveQuery(() => db.settings.get('current_settings'), []);
+  const currencySymbol = settings?.currencySymbol || '₹';
 
   const [activeTab, setActiveTab] = useState<'overview' | 'expenses' | 'budget' | 'recurring' | 'cards' | 'savings' | 'warranties'>('overview');
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
@@ -143,6 +147,16 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
   const overallBudgetMinor = overallBudget?.budgetAmountMinor || 0;
   const overallRemainingMinor = overallBudgetMinor - totalExpenseMinor;
   const overallUsedPercent = overallBudgetMinor > 0 ? Math.round((totalExpenseMinor / overallBudgetMinor) * 100) : 0;
+
+  const cashflowForecast = React.useMemo(() => {
+    return calculateSafeToSpendForecast({
+      monthlyIncomeMinor: totalIncomeMinor,
+      monthlySpentMinor: totalExpenseMinor,
+      recurringExpenses,
+      creditCards,
+      todayStr
+    });
+  }, [totalIncomeMinor, totalExpenseMinor, recurringExpenses, creditCards, todayStr]);
 
   // Category breakdown for expenses
   const categorySpending = React.useMemo(() => {
@@ -396,7 +410,7 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
           <div className="card" style={{ padding: '18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Cash Flow ({selectedMonth})
+                Cash Flow · {formatMonthLabel(selectedMonth)}
               </div>
               <input
                 type="month"
@@ -456,6 +470,67 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                 {formatMoney(netCashFlowMinor)}
               </span>
             </div>
+          </div>
+
+          {/* 30-Day Safe-to-Spend Runway Card */}
+          <div className="card" style={{ padding: '18px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                30-Day Safe-to-Spend Runway
+              </div>
+              <span
+                className={`badge ${
+                  cashflowForecast.status === 'healthy'
+                    ? 'badge-success'
+                    : cashflowForecast.status === 'tight'
+                    ? 'badge-warning'
+                    : 'badge-danger'
+                }`}
+              >
+                {cashflowForecast.status === 'healthy'
+                  ? 'On Track'
+                  : cashflowForecast.status === 'tight'
+                  ? 'Tight Runway'
+                  : 'Over Budget'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '10px' }}>
+              <div>
+                <div style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {formatMoney(cashflowForecast.dailySafeToSpendMinor, currencySymbol)}
+                  <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-muted)' }}> / day</span>
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  {cashflowForecast.daysLeftInMonth} days left this month · {formatMoney(cashflowForecast.upcomingBillsMinor, currencySymbol)} in upcoming bills & cards
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Discretionary Left</div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: cashflowForecast.remainingDiscretionaryMinor >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                  {formatMoney(cashflowForecast.remainingDiscretionaryMinor, currencySymbol)}
+                </div>
+              </div>
+            </div>
+
+            {cashflowForecast.upcomingItems.length > 0 && (
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+                {cashflowForecast.upcomingItems.slice(0, 3).map((item) => (
+                  <span
+                    key={item.id}
+                    style={{
+                      fontSize: '11.5px',
+                      padding: '4px 8px',
+                      borderRadius: '8px',
+                      background: 'var(--bg-subtle)',
+                      color: 'var(--text-secondary)'
+                    }}
+                  >
+                    {item.title} · {formatMoney(item.amountMinor, currencySymbol)} ({item.dueLabel})
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Budget Progress Card */}
@@ -651,7 +726,7 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                   style={{ gap: '4px', fontSize: '12px', padding: '4px 10px' }}
                 >
                   <Plus size={14} />
-                  <span>+ Add Expense</span>
+                  <span>Add Expense</span>
                 </button>
                 {expenses.length > 5 && (
                   <button
@@ -763,7 +838,7 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
               style={{ gap: '6px' }}
             >
               <Plus size={15} />
-              <span>+ Add Expense</span>
+              <span>Add Expense</span>
             </button>
           </div>
 
@@ -774,7 +849,7 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                 No expenses recorded yet.
               </div>
               <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Tap "+ Add Expense" to log your transactions.
+                Tap "Add Expense" to log your transactions.
               </div>
             </div>
           ) : (

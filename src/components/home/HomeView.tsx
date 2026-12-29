@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   ArrowRight,
   Send,
-  Sparkles,
   Bell,
   HelpCircle,
   ShieldCheck,
@@ -30,11 +29,14 @@ import {
   Target
 } from 'lucide-react';
 import { db, generateId, logAudit } from '../../db/db';
-import { getTodayDateString, getCurrentMonthString, formatDisplayDate } from '../../utils/dates';
+import { getTodayDateString, getTomorrowDateString, getCurrentMonthString, formatDisplayDate } from '../../utils/dates';
 import { formatMoney } from '../../utils/currency';
 import { useTimeAwareGreeting } from '../../utils/greeting';
 import { useToast } from '../common/ToastContext';
 import { AttentionService } from '../../services/attentionService';
+import { selectMorningTopThree, lockMorningPriorities } from '../../services/morningRitualService';
+import { scanExpiringItems } from '../../services/expiryRadarService';
+import { getNewYearMotivation, applyNewYearStarterPack } from '../../services/newYearService';
 import { TaskRepository, CommitmentRepository, OpenLoopRepository, ExpenseRepository, ReminderRepository } from '../../repositories';
 import { parseNaturalQuickInput } from '../../utils/naturalParser';
 import { ContextModal } from '../common/ContextModal';
@@ -42,6 +44,7 @@ import { ItemDetailModal } from '../common/ItemDetailModal';
 import { LifeReviewModal } from '../loops/LifeReviewModal';
 import { FutureMessageModal } from '../loops/FutureMessageModal';
 import { LifeLoadExplanationModal } from './LifeLoadExplanationModal';
+import { MomentumCard } from './MomentumCard';
 import { MissedRemindersBanner } from '../reminders/MissedRemindersBanner';
 import { ActivityBars } from '../common/LoadingSpinner';
 import { checkMissedReminders, checkUpcomingTasksAndNotify } from '../../services/notificationService';
@@ -60,6 +63,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
   // Settings & Personalized Greeting
   const settings = useLiveQuery(() => db.settings.get('current_settings'), []);
+  const currencySymbol = settings?.currencySymbol || '₹';
+  const currencyCode = settings?.currencyCode || 'INR';
   const { greeting, subtleDate } = useTimeAwareGreeting(settings?.displayName);
 
   // Detail Modal state (for real persistent data view)
@@ -193,11 +198,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   }, []) || [];
 
   // Tomorrow's items for Up Next section
-  const tomorrowStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
-  }, []);
+  const tomorrowStr = getTomorrowDateString();
 
   const upNextItems = useLiveQuery(async () => {
     const [tasks, events, reminders] = await Promise.all([
@@ -254,6 +255,39 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   const savingsList = useLiveQuery(() => db.savingsGoals.filter(s => !s.deletedAt).toArray(), []) || [];
   const studyList = useLiveQuery(() => db.studySubjects.filter(s => !s.deletedAt).toArray(), []) || [];
   const vaultList = useLiveQuery(() => db.vaultResources.filter(v => !v.deletedAt).toArray(), []) || [];
+  const allActiveTasks = useLiveQuery(
+    () => db.tasks.filter(t => !t.deletedAt && t.status !== 'completed' && t.status !== 'archived').toArray(),
+    []
+  ) || [];
+  const warrantiesList = useLiveQuery(() => db.warranties.filter(w => !w.deletedAt).toArray(), []) || [];
+  const documentsList = useLiveQuery(() => db.documents.filter(d => !d.deletedAt).toArray(), []) || [];
+
+  const morningTopThree = useMemo(() => selectMorningTopThree(allActiveTasks, todayStr), [allActiveTasks, todayStr]);
+  const allTopThreeLocked = morningTopThree.length > 0 && morningTopThree.every(t => t.isPinned && t.dueDate === todayStr);
+  const expiryAlerts = useMemo(
+    () => scanExpiringItems({ warranties: warrantiesList, documents: documentsList, todayStr }),
+    [warrantiesList, documentsList, todayStr]
+  );
+
+  const handleLockMorningTopThree = async () => {
+    if (morningTopThree.length === 0) return;
+    await lockMorningPriorities(morningTopThree.map(t => t.id), todayStr);
+    showToast(`Locked ${morningTopThree.length} top priorities for today`, { type: 'success' });
+    refreshAttention();
+  };
+
+  const newYearMotivation = useMemo(() => getNewYearMotivation(todayStr), [todayStr]);
+  const [starterApplying, setStarterApplying] = useState<string | null>(null);
+
+  const handleApplyStarterPack = async (packId: string, goalTitle: string, habitTitle: string) => {
+    setStarterApplying(packId);
+    try {
+      await applyNewYearStarterPack({ goalTitle, habitTitle, todayStr });
+      showToast(`${newYearMotivation.targetYear} Kickstart added to Goals & Habits`, { type: 'success' });
+    } finally {
+      setStarterApplying(null);
+    }
+  };
 
   // Recent activity stream (only items that actually exist in the database)
   const recentActivities = useLiveQuery(async () => {
@@ -281,7 +315,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         ...expenses.map(e => ({
           id: e.id,
           type: 'Expense',
-          title: `₹${(e.amountMinor / 100).toFixed(0)}`,
+          title: formatMoney(e.amountMinor, currencySymbol),
           detail: e.category,
           timestamp: e.createdAt
         })),
@@ -334,13 +368,13 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
       if (parsed.detectedType === 'expense') {
         const exp = await ExpenseRepository.create({
           amountMinor: parsed.amountMinor || 0,
-          currency: 'INR',
+          currency: currencyCode,
           date: parsed.dueDate || getTodayDateString(),
           category: parsed.category || 'Other',
           notes: parsed.title
         });
         eventBus.emit('EXPENSE_MUTATED', { type: 'EXPENSE_MUTATED', entityId: exp.id });
-        showToast(`Expense logged: ₹${((parsed.amountMinor || 0) / 100).toFixed(0)}`, { type: 'success' });
+        showToast(`Expense logged: ${formatMoney(parsed.amountMinor || 0, currencySymbol)}`, { type: 'success' });
       } else if (parsed.detectedType === 'reminder') {
         const rem = await ReminderRepository.create({
           title: parsed.title,
@@ -440,7 +474,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         if (item.entityType === 'task' && item.entityId) {
           const task = await db.tasks.get(item.entityId);
           if (task) {
-            const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+            const tomorrow = getTomorrowDateString();
             await TaskRepository.update(item.entityId, {
               dueDate: tomorrow,
               postponeCount: (task.postponeCount || 0) + 1,
@@ -780,7 +814,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
       </section>
 
       {/* =====================================================================
-          SARAL GROWTH & PERSONAL VAULT QUICK LAUNCH HUB
+          CADENCE GROWTH & PERSONAL VAULT QUICK LAUNCH HUB
           ===================================================================== */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
@@ -788,11 +822,20 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             <span>Growth, Habits & Personal Vault</span>
           </div>
           <button
+            type="button"
             onClick={() => onNavigateTo('goals')}
-            className="btn-ghost"
-            style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600, padding: '2px 6px' }}
+            className="btn btn-pill"
+            style={{
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              color: 'var(--accent)',
+              background: 'var(--accent-light)',
+              borderColor: 'transparent',
+              gap: '4px'
+            }}
           >
-            Open All →
+            <span>Explore All</span>
+            <ChevronRight size={14} />
           </button>
         </div>
 
@@ -1155,6 +1198,175 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             Open note
           </button>
         </div>
+      )}
+
+      {/* =====================================================================
+          2A-0. DAILY MOMENTUM RING, FOCUS SPRINT & 1-TAP HABITS
+          ===================================================================== */}
+      <MomentumCard todayStr={todayStr} onNavigateTo={onNavigateTo} />
+
+      {/* =====================================================================
+          2A. NEW YEAR KICKSTART MOTIVATION CARD
+          ===================================================================== */}
+      <section
+        className="card"
+        style={{
+          background: 'linear-gradient(135deg, var(--accent-light) 0%, var(--bg-surface-elevated) 65%)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '18px',
+          padding: '16px'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+              <Flame size={13} />
+              <span>{newYearMotivation.targetYear} Fresh Start</span>
+            </div>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {newYearMotivation.headline}
+            </div>
+            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '4px 0 0', lineHeight: 1.45 }}>
+              {newYearMotivation.subtext}
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'money', label: 'Build Savings', goal: `${newYearMotivation.targetYear} Emergency Fund`, habit: 'Log every expense daily' },
+            { id: 'focus', label: 'Deep Focus', goal: `Ship Key ${newYearMotivation.targetYear} Project`, habit: '45m distraction-free morning block' },
+            { id: 'health', label: 'Calm & Health', goal: `300 Active Days in ${newYearMotivation.targetYear}`, habit: '20m walk & evening reflection' }
+          ].map((pack) => (
+            <button
+              key={pack.id}
+              type="button"
+              disabled={starterApplying !== null}
+              onClick={() => handleApplyStarterPack(pack.id, pack.goal, pack.habit)}
+              className="btn btn-pill"
+              style={{ fontSize: '12px', fontWeight: 600 }}
+            >
+              <Plus size={13} color="var(--accent)" />
+              <span>{starterApplying === pack.id ? 'Adding...' : pack.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* =====================================================================
+          2B. 60-SECOND MORNING RITUAL & EXPIRY RADAR
+          ===================================================================== */}
+      {morningTopThree.length > 0 && (
+        <section
+          className="card"
+          style={{
+            background: 'var(--bg-surface-elevated)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '16px',
+            padding: '16px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sun size={16} color="var(--accent)" />
+              <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Morning Ritual · Top 3
+              </span>
+            </div>
+            {allTopThreeLocked ? (
+              <span className="badge badge-success">Locked for Today</span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleLockMorningTopThree}
+                className="btn btn-primary btn-sm"
+                style={{ fontSize: '12px', padding: '4px 12px', borderRadius: 'var(--radius-full)' }}
+              >
+                Lock Top 3 for Today
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {morningTopThree.map((task, idx) => (
+              <button
+                key={task.id}
+                type="button"
+                onClick={() => setSelectedDetail({ type: 'task', data: task })}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  padding: '8px 10px',
+                  borderRadius: '10px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  width: '100%'
+                }}
+              >
+                <span style={{ fontSize: '13px', fontWeight: 500 }}>
+                  {idx + 1}. {task.title}
+                </span>
+                {task.isPinned && (
+                  <span style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: 600 }}>Pinned</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {expiryAlerts.length > 0 && (
+        <section
+          className="card"
+          style={{
+            background: 'var(--bg-surface-elevated)',
+            border: '1px solid var(--warning-border)',
+            borderRadius: '16px',
+            padding: '16px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ShieldCheck size={16} color="var(--warning)" />
+              <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Expiry & Renewal Radar ({expiryAlerts.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTo(expiryAlerts[0].entityType === 'warranty' ? 'money' : 'documents')}
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: '12px' }}
+            >
+              Review
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {expiryAlerts.slice(0, 3).map((alert) => (
+              <div
+                key={alert.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '12.5px',
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  background: 'var(--bg-surface)'
+                }}
+              >
+                <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{alert.title}</span>
+                <span className={`badge ${alert.urgency === 'expired' ? 'badge-danger' : 'badge-warning'}`}>
+                  {alert.daysRemaining < 0 ? 'Expired' : `${alert.daysRemaining}d left`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* =====================================================================
@@ -1592,11 +1804,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '12px' }}>
           <div>
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {formatMoney(todayTotalSpentMinor, '₹')} today
+              {formatMoney(todayTotalSpentMinor, currencySymbol)} today
             </div>
           </div>
           <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-            {formatMoney(monthlyTotalSpentMinor, '₹')} this month
+            {formatMoney(monthlyTotalSpentMinor, currencySymbol)} this month
           </div>
         </div>
 
@@ -1614,7 +1826,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
                   color: 'var(--text-secondary)'
                 }}
               >
-                {exp.category} · {formatMoney(exp.amountMinor, '₹')}
+                {exp.category} · {formatMoney(exp.amountMinor, currencySymbol)}
               </span>
             ))}
           </div>
@@ -1654,7 +1866,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         </div>
 
         <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-          {upNextItems.length > 0 ? `Tomorrow · ${upNextItems.length} things` : 'Tomorrow · Clear schedule'}
+          {upNextItems.length > 0 ? `${upNextItems.length} scheduled` : 'Clear schedule'}
         </div>
 
         {upNextItems.length > 0 && (

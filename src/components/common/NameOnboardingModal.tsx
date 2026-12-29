@@ -11,7 +11,7 @@ import {
   Target,
   Clock,
   Lightbulb,
-  Sparkles
+  Compass
 } from 'lucide-react';
 import { SettingsService } from '../../services/settingsService';
 import { db } from '../../db/db';
@@ -138,11 +138,11 @@ export const NameOnboardingModal: React.FC<NameOnboardingModalProps> = ({ onComp
                   boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)'
                 }}
               >
-                <Sparkles size={36} strokeWidth={2} />
+                <Compass size={36} strokeWidth={2} />
               </div>
             </div>
 
-            {/* Saral Branding */}
+            {/* Cadence Branding */}
             <h1
               id="onboarding-title"
               style={{
@@ -153,7 +153,7 @@ export const NameOnboardingModal: React.FC<NameOnboardingModalProps> = ({ onComp
                 letterSpacing: '-0.02em'
               }}
             >
-              Saral
+              Cadence
             </h1>
             <div
               style={{
@@ -162,7 +162,7 @@ export const NameOnboardingModal: React.FC<NameOnboardingModalProps> = ({ onComp
                 marginBottom: '36px'
               }}
             >
-              सरल • Simple, Calm & Focused Personal Life OS
+              Simple, Calm & Focused Personal Life OS
             </div>
 
             {/* Main Catchphrase */}

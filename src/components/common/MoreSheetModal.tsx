@@ -14,7 +14,6 @@ import {
   Inbox,
   Home,
   X,
-  PenTool,
   Heart,
   FolderLock,
   FolderSearch,
@@ -47,35 +46,34 @@ export const MoreSheetModal: React.FC<MoreSheetModalProps> = ({
         { id: 'home', label: 'Home', icon: Home },
         { id: 'tasks', label: 'Tasks', icon: CheckSquare },
         { id: 'calendar', label: 'Calendar', icon: Calendar },
-        { id: 'reminders', label: 'Reminders & Alerts', icon: Bell },
+        { id: 'reminders', label: 'Reminders', icon: Bell },
         { id: 'inbox', label: 'Universal Inbox', icon: Inbox }
       ]
     },
     {
-      title: 'Memory & Creation',
+      title: 'Memory',
       items: [
         { id: 'notes', label: 'Notes & Ideas', icon: FileText },
-        { id: 'canvas', label: 'Canvas Visual Studio', icon: PenTool },
         { id: 'journal', label: 'Daily Journal', icon: BookOpen },
         { id: 'vault', label: 'Vault', icon: FolderSearch }
       ]
     },
     {
-      title: 'Family & Follow-ups',
+      title: 'People & Loops',
       items: [
         { id: 'family', label: 'Family Care', icon: Heart },
         { id: 'loops', label: 'Follow-ups & Loops', icon: ListTodo }
       ]
     },
     {
-      title: 'Money & Assets',
+      title: 'Money',
       items: [
         { id: 'money', label: 'Money & Warranties', icon: Wallet },
         { id: 'documents', label: 'Documents Archive', icon: FolderLock }
       ]
     },
     {
-      title: 'Growth & Goals',
+      title: 'Goals & Lists',
       items: [
         { id: 'goals', label: 'Habits, Planner & Goals', icon: Target },
         { id: 'lists', label: 'Lists & Checklists', icon: ListTodo }
@@ -84,7 +82,7 @@ export const MoreSheetModal: React.FC<MoreSheetModalProps> = ({
     {
       title: 'System',
       items: [
-        { id: 'trash', label: 'Trash & Recovery', icon: Trash2 },
+        { id: 'trash', label: 'Trash', icon: Trash2 },
         { id: 'settings', label: 'Settings & Backups', icon: Settings }
       ]
     }
@@ -100,10 +98,10 @@ export const MoreSheetModal: React.FC<MoreSheetModalProps> = ({
             </div>
             <div>
               <h2 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-                Saral
+                Cadence
               </h2>
               <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', margin: 0 }}>
-                सरल • Simple & Calm
+                Simple & Calm Life OS
               </p>
             </div>
           </div>

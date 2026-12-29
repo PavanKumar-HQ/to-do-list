@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { db, generateId } from '../src/db/db';
 import { toMinorUnits, fromMinorUnits, formatMoney } from '../src/utils/currency';
-import { getTodayDateString, calculateNextOccurrence } from '../src/utils/dates';
+import { getTodayDateString, calculateNextOccurrence, getOffsetDateString, formatMonthLabel, parseLocalDate } from '../src/utils/dates';
 import { parseNaturalQuickInput } from '../src/utils/naturalParser';
 import {
   createBackupPayload,
@@ -25,7 +25,6 @@ import {
   DecisionRepository,
   OpenLoopRepository,
   SettingsRepository,
-  CanvasRepository,
   WarrantyRepository,
   FamilyRepository,
   DocumentRepository,
@@ -50,6 +49,11 @@ import { getTimeAwareGreeting, getSubtleDateString } from '../src/utils/greeting
 import { api } from '../src/api';
 import { triggerHaptic } from '../src/utils/haptics';
 import { getApkDownloadUrl, getGitHubRawApkUrl } from '../src/utils/downloadUrls';
+import { calculateSafeToSpendForecast } from '../src/services/cashflowForecastService';
+import { scanExpiringItems } from '../src/services/expiryRadarService';
+import { selectMorningTopThree, lockMorningPriorities } from '../src/services/morningRitualService';
+import { getNewYearMotivation, applyNewYearStarterPack } from '../src/services/newYearService';
+import { calculateDailyMomentum, toggleHabitForDate } from '../src/services/momentumService';
 
 async function runTestSuite() {
   console.log('=====================================================');
@@ -875,54 +879,6 @@ async function runTestSuite() {
   assert(permDeleted === undefined, 'Permanently deleted task is completely eradicated from IndexedDB');
 
   // -----------------------------------------------------------------
-  // 28. CANVAS MODULE: OBJECT MODEL, PERSISTENCE & RELATIONS (Prompt Sections 17-23)
-  // -----------------------------------------------------------------
-  console.log('\n--- 28. Canvas Module: Drawing Space & Autosave ---');
-
-  const testCanvas = await CanvasRepository.create({
-    name: 'System Architecture Diagram',
-    background: '#121214'
-  });
-  assert(testCanvas.name === 'System Architecture Diagram', 'Canvas created with name');
-  assert(Array.isArray(testCanvas.objects), 'Canvas initializes with structured objects array');
-
-  // Add structured objects
-  const updatedCanvas = await CanvasRepository.update(testCanvas.id, {
-    objects: [
-      {
-        id: generateId(),
-        type: 'rect',
-        x: 100,
-        y: 100,
-        width: 200,
-        height: 150,
-        strokeColor: '#6366f1',
-        strokeWidth: 2,
-        fillColor: 'rgba(99, 102, 241, 0.2)'
-      },
-      {
-        id: generateId(),
-        type: 'text',
-        x: 120,
-        y: 130,
-        text: 'API Gateway',
-        strokeColor: '#ffffff',
-        fontSize: 16
-      }
-    ]
-  });
-
-  assert(updatedCanvas.objects.length === 2, 'Canvas saved 2 structured objects without rasterization loss');
-  assert(updatedCanvas.objects[0].type === 'rect', 'Canvas rect object preserved');
-  assert(updatedCanvas.objects[1].text === 'API Gateway', 'Canvas text object preserved');
-
-  // Duplicate Canvas
-  const dupCanvas = await CanvasRepository.duplicate(testCanvas.id);
-  assert(dupCanvas.id !== testCanvas.id, 'Duplicate canvas has unique ID');
-  assert(dupCanvas.name.includes('(Copy)'), 'Duplicated canvas marked with Copy suffix');
-  assert(dupCanvas.objects.length === 2, 'Duplicated canvas copies structured objects');
-
-  // -----------------------------------------------------------------
   // 29. WARRANTY ENGINE: STATUS & EXPIRATION (Prompt Sections 24-26)
   // -----------------------------------------------------------------
   console.log('\n--- 29. Warranty Tracking & Status Calculation ---');
@@ -1285,11 +1241,11 @@ async function runTestSuite() {
   console.log('\n--- 42. Android APK Resolution & Download URL Invariants ---');
 
   const githubRawUrl = getGitHubRawApkUrl();
-  assert(githubRawUrl.includes('raw/main/public/saral-life-os.apk'), 'GitHub mirror URL points to raw main APK');
+  assert(githubRawUrl.includes('raw/main/public/cadence-life-os.apk'), 'GitHub mirror URL points to raw main APK');
 
   // Test Node/SSR fallback
   const defaultUrl = getApkDownloadUrl();
-  assert(defaultUrl === './saral-life-os.apk', 'Default fallback returns relative ./saral-life-os.apk');
+  assert(defaultUrl === './cadence-life-os.apk', 'Default fallback returns relative ./cadence-life-os.apk');
 
   // Test simulated browser environments
   const origWindow = (globalThis as any).window;
@@ -1297,22 +1253,22 @@ async function runTestSuite() {
   // 1. GitHub Pages with trailing slash
   (globalThis as any).window = { location: { href: 'https://pavankumar-hq.github.io/to-do-list/' } };
   const ghPagesUrlWithSlash = getApkDownloadUrl();
-  assert(ghPagesUrlWithSlash === 'https://pavankumar-hq.github.io/to-do-list/saral-life-os.apk', 'GitHub Pages with trailing slash resolves to repo-scoped APK');
+  assert(ghPagesUrlWithSlash === 'https://pavankumar-hq.github.io/to-do-list/cadence-life-os.apk', 'GitHub Pages with trailing slash resolves to repo-scoped APK');
 
   // 2. GitHub Pages without trailing slash
   (globalThis as any).window = { location: { href: 'https://pavankumar-hq.github.io/to-do-list' } };
   const ghPagesUrlWithoutSlash = getApkDownloadUrl();
-  assert(ghPagesUrlWithoutSlash === 'https://pavankumar-hq.github.io/to-do-list/saral-life-os.apk', 'GitHub Pages without trailing slash correctly keeps repo directory');
+  assert(ghPagesUrlWithoutSlash === 'https://pavankumar-hq.github.io/to-do-list/cadence-life-os.apk', 'GitHub Pages without trailing slash correctly keeps repo directory');
 
   // 3. GitHub Pages with index.html
   (globalThis as any).window = { location: { href: 'https://pavankumar-hq.github.io/to-do-list/index.html' } };
   const ghPagesUrlWithIndex = getApkDownloadUrl();
-  assert(ghPagesUrlWithIndex === 'https://pavankumar-hq.github.io/to-do-list/saral-life-os.apk', 'GitHub Pages with index.html replaces page with APK');
+  assert(ghPagesUrlWithIndex === 'https://pavankumar-hq.github.io/to-do-list/cadence-life-os.apk', 'GitHub Pages with index.html replaces page with APK');
 
   // 4. Custom domain
-  (globalThis as any).window = { location: { href: 'https://saral.app/' } };
+  (globalThis as any).window = { location: { href: 'https://cadence.app/' } };
   const customDomainUrl = getApkDownloadUrl();
-  assert(customDomainUrl === 'https://saral.app/saral-life-os.apk', 'Custom domain resolves to root APK');
+  assert(customDomainUrl === 'https://cadence.app/cadence-life-os.apk', 'Custom domain resolves to root APK');
 
   // Restore global window
   (globalThis as any).window = origWindow;
@@ -1350,6 +1306,247 @@ async function runTestSuite() {
   // Clear on complete or snooze
   clearNagRecord(testNagId);
   assert(getNagRecord(testNagId) === null, 'Completing or snoozing cleanly clears nag record');
+
+  // -----------------------------------------------------------------
+  // 44. LOCAL DATE HELPERS & MONTH FORMATTING (PHASE 1 TDD)
+  // -----------------------------------------------------------------
+  console.log('\n--- 44. Local Date Helpers & Month Formatting ---');
+
+  const localDec29 = parseLocalDate('2026-12-29');
+  assert(
+    localDec29.getFullYear() === 2026 && localDec29.getMonth() === 11 && localDec29.getDate() === 29 && localDec29.getHours() === 0,
+    'parseLocalDate parses YYYY-MM-DD at local midnight without UTC shift'
+  );
+
+  const lateNightLocal = new Date(2026, 11, 29, 23, 45, 0);
+  assert(
+    getOffsetDateString(1, lateNightLocal) === '2026-12-30',
+    'getOffsetDateString(1) returns local next day even late at night'
+  );
+  assert(
+    getOffsetDateString(4, lateNightLocal) === '2027-01-02',
+    'getOffsetDateString(4) rolls across year boundary in local time'
+  );
+
+  assert(
+    formatMonthLabel('2026-12') === 'December 2026',
+    'formatMonthLabel formats 2026-12 as December 2026'
+  );
+  assert(
+    formatMonthLabel('2026-01') === 'January 2026',
+    'formatMonthLabel formats 2026-01 as January 2026'
+  );
+
+  // -----------------------------------------------------------------
+  // 45. REMINDER COMPLETION & RECURRENCE IN NOTIFICATION HANDLER (TDD)
+  // -----------------------------------------------------------------
+  console.log('\n--- 45. Reminder Completion & Recurrence in Notification Handler ---');
+
+  const remOneOff = await ReminderRepository.create({
+    title: 'One-off medicine check',
+    date: getTodayDateString(),
+    time: '09:00',
+    status: 'active',
+    recurrence: 'none'
+  });
+  await notificationService.handleNotificationAction('complete', remOneOff.id);
+  const updatedOneOff = await db.reminders.get(remOneOff.id);
+  assert(
+    updatedOneOff?.status === 'completed',
+    'handleNotificationAction("complete") marks one-off reminder as completed (not dismissed)'
+  );
+
+  const remRecurring = await ReminderRepository.create({
+    title: 'Daily vitamins',
+    date: '2026-12-29',
+    time: '08:00',
+    status: 'active',
+    recurrence: 'daily'
+  });
+  await notificationService.handleNotificationAction('complete', remRecurring.id);
+  const updatedRecurring = await db.reminders.get(remRecurring.id);
+  assert(
+    updatedRecurring?.status === 'active' && updatedRecurring?.date === '2026-12-30',
+    'handleNotificationAction("complete") advances recurring reminder to next occurrence'
+  );
+
+  // -----------------------------------------------------------------
+  // 46. PHASE 2 USP ENGINES: CASHFLOW, EXPIRY RADAR & MORNING RITUAL (TDD)
+  // -----------------------------------------------------------------
+  console.log('\n--- 46. Phase 2 USP Engines: Cashflow, Expiry Radar & Morning Ritual ---');
+
+  const forecast = calculateSafeToSpendForecast({
+    monthlyIncomeMinor: 10000000,
+    monthlySpentMinor: 2500000,
+    recurringExpenses: [
+      {
+        id: 'rec_1',
+        title: 'Rent',
+        amountMinor: 1500000,
+        category: 'Housing',
+        paymentMethod: 'bank_transfer',
+        frequency: 'monthly',
+        nextDueDate: '2026-12-31',
+        isActive: true,
+        createdAt: '2026-12-01T00:00:00Z',
+        updatedAt: '2026-12-01T00:00:00Z'
+      }
+    ],
+    creditCards: [
+      {
+        id: 'cc_1',
+        cardName: 'HDFC Millennia',
+        creditLimitMinor: 10000000,
+        currentBalanceMinor: 1000000,
+        billingDay: 15,
+        paymentDueDay: 5,
+        createdAt: '2026-12-01T00:00:00Z',
+        updatedAt: '2026-12-01T00:00:00Z'
+      }
+    ],
+    todayStr: '2026-12-29'
+  });
+  assert(forecast.upcomingBillsMinor === 2500000, 'Cashflow forecast sums recurring bills and card balance due');
+  assert(forecast.remainingDiscretionaryMinor === 5000000, 'Cashflow forecast computes remaining discretionary minor units');
+  assert(forecast.daysLeftInMonth === 3, 'Cashflow forecast counts remaining days in month inclusive of today');
+  assert(forecast.dailySafeToSpendMinor === Math.floor(5000000 / 3), 'Cashflow forecast computes daily safe-to-spend');
+  assert(forecast.status === 'healthy', 'Cashflow forecast reports healthy status when positive');
+
+  const overspentForecast = calculateSafeToSpendForecast({
+    monthlyIncomeMinor: 1000000,
+    monthlySpentMinor: 1200000,
+    recurringExpenses: [],
+    creditCards: [],
+    todayStr: '2026-12-29'
+  });
+  assert(overspentForecast.dailySafeToSpendMinor === 0 && overspentForecast.status === 'overspent', 'Overspent cashflow clamps daily allowance to 0');
+
+  const expiryAlerts = scanExpiringItems({
+    todayStr: '2026-12-29',
+    warranties: [
+      {
+        id: 'w_exp',
+        itemName: 'Old Mouse',
+        purchaseDate: '2025-12-01',
+        warrantyStart: '2025-12-01',
+        warrantyEnd: '2026-12-25',
+        status: 'expired',
+        createdAt: '2025-12-01T00:00:00Z',
+        updatedAt: '2025-12-01T00:00:00Z'
+      },
+      {
+        id: 'w_crit',
+        itemName: 'Laptop Pro',
+        purchaseDate: '2026-01-02',
+        warrantyStart: '2026-01-02',
+        warrantyEnd: '2027-01-02',
+        status: 'expiring_soon',
+        createdAt: '2026-01-02T00:00:00Z',
+        updatedAt: '2026-01-02T00:00:00Z'
+      }
+    ],
+    documents: [
+      {
+        id: 'd_up',
+        title: 'Passport',
+        category: 'govt_id',
+        expiryDate: '2027-01-20',
+        relatedEntityType: 'person',
+        relatedEntityId: 'p1',
+        fileName: 'passport.pdf',
+        fileSize: 1000,
+        mimeType: 'application/pdf',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z'
+      },
+      {
+        id: 'd_far',
+        title: 'License',
+        category: 'govt_id',
+        expiryDate: '2028-06-01',
+        relatedEntityType: 'person',
+        relatedEntityId: 'p1',
+        fileName: 'dl.pdf',
+        fileSize: 1000,
+        mimeType: 'application/pdf',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z'
+      }
+    ]
+  });
+  assert(expiryAlerts.length === 3, 'Expiry radar returns only expired and <=30d expiring items');
+  assert(expiryAlerts[0].urgency === 'expired' && expiryAlerts[1].urgency === 'critical' && expiryAlerts[2].urgency === 'upcoming', 'Expiry radar sorts by urgency (expired -> critical -> upcoming)');
+
+  const ritualTaskA = await TaskRepository.create({ title: 'Low task', priority: 'low', dueDate: '2026-12-29' });
+  const ritualTaskB = await TaskRepository.create({ title: 'High overdue task', priority: 'high', dueDate: '2026-12-28' });
+  const ritualTaskC = await TaskRepository.create({ title: 'Pinned task', priority: 'medium', isPinned: true });
+  const ritualTaskD = await TaskRepository.create({ title: 'Extra task', priority: 'medium', dueDate: '2026-12-29' });
+
+  const topThree = selectMorningTopThree([ritualTaskA, ritualTaskB, ritualTaskC, ritualTaskD], '2026-12-29');
+  assert(topThree.length === 3, 'Morning ritual selects at most 3 priority tasks');
+  assert(topThree[0].id === ritualTaskC.id || topThree[0].id === ritualTaskB.id, 'Morning ritual prioritizes pinned and high/overdue tasks');
+
+  await lockMorningPriorities([ritualTaskB.id, ritualTaskC.id], '2026-12-29');
+  const lockedB = await db.tasks.get(ritualTaskB.id);
+  assert(lockedB?.isPinned === true && lockedB?.dueDate === '2026-12-29', 'lockMorningPriorities pins and schedules selected tasks for today');
+
+  // -----------------------------------------------------------------
+  // 47. NEW YEAR MOTIVATION & STARTER PACK (TDD)
+  // -----------------------------------------------------------------
+  console.log('\n--- 47. New Year Motivation & Starter Pack ---');
+
+  const nyDec29 = getNewYearMotivation('2026-12-29');
+  assert(nyDec29.targetYear === 2027, 'Late December targets upcoming year 2027');
+  assert(nyDec29.daysUntilNewYear === 3, 'Dec 29 to Jan 1 is 3 days');
+  assert(nyDec29.headline.includes('2027'), 'Headline highlights 2027');
+
+  const createdPack = await applyNewYearStarterPack({
+    goalTitle: 'Save ₹1,00,000 Emergency Fund',
+    habitTitle: 'Track every expense before bed',
+    todayStr: '2026-12-29'
+  });
+  const savedNyGoal = await db.goals.get(createdPack.goalId);
+  const savedNyHabit = await db.habits.get(createdPack.habitId);
+  assert(savedNyGoal?.title === 'Save ₹1,00,000 Emergency Fund', 'New Year starter pack creates Goal in IndexedDB');
+  assert(savedNyHabit?.name === 'Track every expense before bed', 'New Year starter pack creates Habit in IndexedDB');
+
+  // -----------------------------------------------------------------
+  // 48. DAILY MOMENTUM & 1-TAP HABIT CHECK-IN (TDD)
+  // -----------------------------------------------------------------
+  console.log('\n--- 48. Daily Momentum & 1-Tap Habit Check-in ---');
+
+  const momentumEmpty = calculateDailyMomentum({
+    tasksCompletedToday: 0,
+    tasksTotalToday: 0,
+    habitsCompletedToday: 0,
+    habitsTotal: 0,
+    hasJournalToday: false
+  });
+  assert(momentumEmpty.percent === 0, 'Empty day starts at 0% momentum');
+
+  const momentumHalf = calculateDailyMomentum({
+    tasksCompletedToday: 2,
+    tasksTotalToday: 4,
+    habitsCompletedToday: 1,
+    habitsTotal: 2,
+    hasJournalToday: false
+  });
+  assert(momentumHalf.percent > 0 && momentumHalf.percent < 100, 'Partial completion produces intermediate momentum score');
+
+  const momentumFull = calculateDailyMomentum({
+    tasksCompletedToday: 3,
+    tasksTotalToday: 3,
+    habitsCompletedToday: 2,
+    habitsTotal: 2,
+    hasJournalToday: true
+  });
+  assert(momentumFull.percent === 100, 'All tasks, habits, and reflection completed equals 100% momentum');
+
+  const toggledOn = await toggleHabitForDate(createdPack.habitId, '2026-12-29');
+  assert(toggledOn.completedToday === true && toggledOn.streak === 1, 'Toggling habit on adds today and increments streak to 1');
+
+  const toggledOff = await toggleHabitForDate(createdPack.habitId, '2026-12-29');
+  assert(toggledOff.completedToday === false && toggledOff.streak === 0, 'Toggling habit off removes today and resets streak');
 
   const total = passed + failed;
   console.log(`\n=====================================================`);

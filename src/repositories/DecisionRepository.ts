@@ -5,6 +5,7 @@ import { db, generateId, logAudit } from '../db/db';
 import type { DecisionItem } from '../types';
 import { LIMITS, sanitizeObject } from '../services/securityService';
 import { multiTabSync } from '../services/multiTabService';
+import { getTodayDateString } from '../utils/dates';
 
 export class DecisionRepository {
   private static validate(data: Partial<DecisionItem>): void {
@@ -70,7 +71,7 @@ export class DecisionRepository {
   }
 
   public static async queryDueForReview(): Promise<DecisionItem[]> {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayDateString();
     return db.decisions
       .filter(d => d.status === 'active' && !d.deletedAt && !!d.reviewDate && d.reviewDate <= today)
       .toArray();

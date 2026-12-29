@@ -1,14 +1,14 @@
 {
-  "name": "saral-life-os",
+  "name": "cadence-life-os",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:android": "npm run build && npx cap sync android && (cd android && export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21} && ./gradlew assembleRelease) && cp android/app/build/outputs/apk/release/app-release.apk ./saral-life-os.apk && cp android/app/build/outputs/apk/release/app-release.apk ./public/saral-life-os.apk",
+    "build:android": "npm run build && npx cap sync android && (cd android && export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21} && ./gradlew assembleRelease) && cp android/app/build/outputs/apk/release/app-release.apk ./cadence-life-os.apk && cp android/app/build/outputs/apk/release/app-release.apk ./public/cadence-life-os.apk",
     "test": "tsx test/test-suite.ts",
-    "lint": "oxlint",
+    "lint": "oxlint src test",
     "preview": "vite preview"
   },
   "dependencies": {

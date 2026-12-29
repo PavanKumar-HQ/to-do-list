@@ -1,20 +1,48 @@
 import type { RecurrenceType } from '../types';
 
-export function getTodayDateString(): string {
-  const d = new Date();
+export function parseLocalDate(dateStr: string): Date {
+  const parts = dateStr.split('-');
+  if (parts.length === 3) {
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+      return new Date(year, month, day);
+    }
+  }
+  return new Date(dateStr);
+}
+
+export function getOffsetDateString(daysOffset: number, baseDate: Date = new Date()): string {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + daysOffset);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
+export function formatMonthLabel(monthStr?: string): string {
+  if (!monthStr) return '';
+  const parts = monthStr.split('-');
+  if (parts.length === 2) {
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    if (!isNaN(year) && !isNaN(month)) {
+      return new Date(year, month, 1).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+  }
+  return monthStr;
+}
+
+export function getTodayDateString(): string {
+  return getOffsetDateString(0);
+}
+
 export function getTomorrowDateString(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return getOffsetDateString(1);
 }
 
 export function getCurrentMonthString(): string {
@@ -68,8 +96,8 @@ export function getRelativeDateLabel(dateStr?: string, timeStr?: string): {
     return { label: `Today${timeSuffix}`, isOverdue: false, isToday: true };
   }
 
-  const today = new Date(todayStr);
-  const target = new Date(dateStr);
+  const today = parseLocalDate(todayStr);
+  const target = parseLocalDate(dateStr);
   const diffTime = target.getTime() - today.getTime();
   const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 

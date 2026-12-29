@@ -222,7 +222,7 @@ export const SavingsGoalsTab: React.FC = () => {
           <PiggyBank size={40} style={{ color: 'var(--text-muted)', margin: '0 auto 12px', opacity: 0.5 }} />
           <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>No savings goals set</h3>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px', maxWidth: '360px', margin: '4px auto 16px' }}>
-            Set a target amount and deadline. Saral will auto-calculate your required monthly savings.
+            Set a target amount and deadline. Cadence will auto-calculate your required monthly savings.
           </p>
           <button onClick={handleOpenAdd} className="btn btn-primary btn-sm" style={{ gap: '6px' }}>
             <Plus size={15} />

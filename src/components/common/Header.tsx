@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Mic, WifiOff, ShieldAlert, Settings, Sun, Moon, Menu, ChevronDown } from 'lucide-react';
+import { Search, Mic, WifiOff, ShieldAlert, Settings, Sun, Moon, Menu } from 'lucide-react';
 import { db } from '../../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { triggerHaptic } from '../../utils/haptics';
@@ -12,6 +12,32 @@ interface HeaderProps {
   onOpenMenu?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+}
+
+export function getScreenTitle(currentScreen: string): string {
+  switch (currentScreen) {
+    case 'home': return 'Today';
+    case 'tasks': return 'Tasks';
+    case 'inbox': return 'Universal Inbox';
+    case 'loops': return 'Follow-ups & Loops';
+    case 'reminders': return 'Reminders';
+    case 'notes': return 'Notes & Ideas';
+    case 'money': return 'Money & Warranties';
+    case 'calendar': return 'Calendar';
+    case 'journal': return 'Daily Journal';
+    case 'people': return 'People';
+    case 'family': return 'Family Care';
+    case 'documents': return 'Documents Archive';
+    case 'lists': return 'Lists & Checklists';
+    case 'goals': return 'Habits & Goals';
+    case 'habits': return 'Habit Tracker';
+    case 'daily': return 'Daily Planner';
+    case 'study': return 'Study Planner';
+    case 'vault': return 'Vault';
+    case 'settings': return 'Settings';
+    case 'trash': return 'Trash';
+    default: return 'Cadence';
+  }
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -48,27 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
     return daysSince >= (settings.backupReminderDays || 3);
   }, [settings]);
 
-  const screenTitle = () => {
-    switch (currentScreen) {
-      case 'home': return 'Today';
-      case 'tasks': return 'Tasks';
-      case 'loops': return 'Follow-ups';
-      case 'reminders': return 'Reminders';
-      case 'notes': return 'Notes';
-      case 'money': return 'Money';
-      case 'calendar': return 'Calendar';
-      case 'journal': return 'Journal';
-      case 'people': return 'People';
-      case 'lists': return 'Lists';
-      case 'habits': return 'Habit Tracker';
-      case 'daily': return 'Daily Planner';
-      case 'study': return 'Study Planner';
-      case 'vault': return 'Vault';
-      case 'settings': return 'Settings';
-      case 'trash': return 'Trash';
-      default: return 'Saral';
-    }
-  };
+  const titleText = getScreenTitle(currentScreen);
 
   return (
     <header
@@ -117,15 +123,10 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu size={20} />
           </button>
         )}
-        {screenTitle() ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <h1 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
-              {screenTitle()}
-            </h1>
-            {currentScreen === 'home' && (
-              <ChevronDown size={15} color="var(--text-tertiary)" style={{ marginTop: '1px' }} />
-            )}
-          </div>
+        {titleText ? (
+          <h1 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+            {titleText}
+          </h1>
         ) : null}
 
         {!isOnline && (

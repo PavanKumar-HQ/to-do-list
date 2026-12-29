@@ -28,6 +28,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { db, generateId, logAudit } from '../../db/db';
+import { getTomorrowDateString } from '../../utils/dates';
 import {
   TaskRepository,
   ReminderRepository,
@@ -391,7 +392,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 
   const handlePostponeTomorrow = async (task: TaskItem) => {
     try {
-      const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+      const tomorrow = getTomorrowDateString();
       await TaskRepository.update(task.id, {
         dueDate: tomorrow,
         postponeCount: (task.postponeCount || 0) + 1,

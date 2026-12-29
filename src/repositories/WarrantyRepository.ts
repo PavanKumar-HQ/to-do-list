@@ -5,14 +5,15 @@ import { db, generateId, logAudit, addRelationship } from '../db/db';
 import type { WarrantyItem } from '../types';
 import { sanitizeObject } from '../services/securityService';
 import { multiTabSync } from '../services/multiTabService';
+import { getTodayDateString, parseLocalDate } from '../utils/dates';
 
 export class WarrantyRepository {
   public static calculateStatus(warrantyEnd: string, daysThreshold = 30): 'active' | 'expiring_soon' | 'expired' {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayDateString();
     if (warrantyEnd < today) return 'expired';
 
-    const todayMs = new Date(today).getTime();
-    const endMs = new Date(warrantyEnd).getTime();
+    const todayMs = parseLocalDate(today).getTime();
+    const endMs = parseLocalDate(warrantyEnd).getTime();
     const daysRemaining = Math.ceil((endMs - todayMs) / (1000 * 60 * 60 * 24));
 
     if (daysRemaining <= daysThreshold) return 'expiring_soon';

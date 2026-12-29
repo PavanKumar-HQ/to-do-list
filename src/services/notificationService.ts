@@ -6,7 +6,8 @@
 import { db } from '../db/db';
 import type { ReminderItem, TaskItem } from '../types';
 import { eventBus } from './eventBus';
-import { getTodayDateString } from '../utils/dates';
+import { getTodayDateString, getOffsetDateString, calculateNextOccurrence } from '../utils/dates';
+import { TaskRepository } from '../repositories/TaskRepository';
 import { testAlarmSound } from './soundService';
 
 let activeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -392,7 +393,7 @@ export async function dispatchTestNotification(): Promise<{ success: boolean; me
 
   await dispatchNativeNotification(
     'test_notification_' + Date.now(),
-    'Saral Alert Active',
+    'Cadence Alert Active',
     'Local notifications and reminders are working properly.',
     { type: 'test' }
   );
@@ -630,7 +631,7 @@ export async function rescheduleReminder(reminder: ReminderItem) {
  */
 export async function checkMissedReminders(): Promise<ReminderItem[]> {
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = getTodayDateString();
   const currentHM = now.toTimeString().slice(0, 5);
 
   const missed = await db.reminders
@@ -663,15 +664,9 @@ export async function handleNotificationAction(action: string, entityId: string)
   const task = await db.tasks.get(cleanId);
   if (task) {
     if (normalizedAction === 'complete') {
-      const nowIso = new Date().toISOString();
-      await db.tasks.update(cleanId, {
-        status: 'completed',
-        completedAt: nowIso,
-        updatedAt: nowIso
-      });
+      await TaskRepository.complete(cleanId);
       clearNagRecord(cleanId);
       cancelTaskNotification(cleanId);
-      eventBus.emit('TASK_MUTATED', { type: 'TASK_MUTATED', entityId: cleanId, action: 'complete' });
     } else if (normalizedAction === 'snooze_10m') {
       clearNagRecord(cleanId);
       for (const key of recentlyFiredIds) {
@@ -679,7 +674,7 @@ export async function handleNotificationAction(action: string, entityId: string)
       }
       const tenMinsLater = new Date(Date.now() + 10 * 60000);
       const newTime = tenMinsLater.toTimeString().slice(0, 5);
-      const newDate = tenMinsLater.toISOString().split('T')[0];
+      const newDate = getOffsetDateString(0, tenMinsLater);
       await db.tasks.update(cleanId, {
         dueDate: newDate,
         dueTime: newTime,
@@ -695,7 +690,18 @@ export async function handleNotificationAction(action: string, entityId: string)
   const reminder = await db.reminders.get(cleanId);
   if (reminder) {
     if (normalizedAction === 'complete') {
-      await db.reminders.update(cleanId, { status: 'dismissed', updatedAt: new Date().toISOString() });
+      const nowIso = new Date().toISOString();
+      if (reminder.recurrence && reminder.recurrence !== 'none') {
+        const nextDate = calculateNextOccurrence(reminder.date, reminder.recurrence);
+        await db.reminders.update(cleanId, {
+          date: nextDate,
+          status: 'active',
+          snoozeCount: 0,
+          updatedAt: nowIso
+        });
+      } else {
+        await db.reminders.update(cleanId, { status: 'completed', updatedAt: nowIso });
+      }
       clearNagRecord(cleanId);
       cancelReminder(cleanId);
       eventBus.emit('REMINDER_MUTATED', { type: 'REMINDER_MUTATED', entityId: cleanId, action: 'complete' });
@@ -705,7 +711,7 @@ export async function handleNotificationAction(action: string, entityId: string)
         if (key.includes(cleanId)) recentlyFiredIds.delete(key);
       }
       const tenMinsLater = new Date(Date.now() + 10 * 60000);
-      const newDate = tenMinsLater.toISOString().split('T')[0];
+      const newDate = getOffsetDateString(0, tenMinsLater);
       const newTime = tenMinsLater.toTimeString().slice(0, 5);
       await db.reminders.update(cleanId, {
         status: 'snoozed',

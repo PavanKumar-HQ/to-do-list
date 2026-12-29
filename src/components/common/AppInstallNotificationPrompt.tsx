@@ -155,7 +155,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
     if (result === 'granted') {
       dispatchNativeNotification(
         'welcome-notif',
-        'Saral Notifications Enabled',
+        'Cadence Notifications Enabled',
         'You will now receive timely alerts for your tasks and reminders.'
       );
     }
@@ -183,7 +183,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
     : needsInstall && needsNotification
     ? 'Download App & Enable Notifications'
     : needsInstall
-    ? 'Download or Install Saral App'
+    ? 'Download or Install Cadence App'
     : 'Turn On Reminder Notifications';
 
   const bannerDesc = isAndroidNonNative
@@ -265,7 +265,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
               <>
                 <a
                   href={getApkDownloadUrl()}
-                  download="saral-life-os.apk"
+                  download="cadence-life-os.apk"
                   className="btn btn-primary btn-sm"
                   style={{
                     display: 'inline-flex',
@@ -497,7 +497,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '4px' }}>
                 <a
                   href={getApkDownloadUrl()}
-                  download="saral-life-os.apk"
+                  download="cadence-life-os.apk"
                   className="btn btn-primary btn-sm"
                   style={{
                     display: 'inline-flex',
@@ -516,7 +516,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
 
                 <a
                   href={getGitHubRawApkUrl()}
-                  download="saral-life-os.apk"
+                  download="cadence-life-os.apk"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-sm"

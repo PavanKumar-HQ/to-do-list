@@ -13,7 +13,6 @@ import {
   Settings,
   Trash2,
   Plus,
-  PenTool,
   Heart,
   FolderLock,
   FolderSearch,
@@ -48,7 +47,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   }, []) || 0;
 
   const settings = useLiveQuery(async () => {
-    return db.settings.get('app_settings');
+    return db.settings.get('current_settings');
   }, []);
 
   // Calm logical grouping per Section 37
@@ -65,7 +64,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
   const memoryNav = [
     { id: 'notes', label: 'Notes & Ideas', icon: FileText },
-    { id: 'canvas', label: 'Canvas Studio', icon: PenTool },
     { id: 'journal', label: 'Daily Journal', icon: BookOpen },
     { id: 'vault', label: 'Vault', icon: FolderSearch }
   ];
@@ -127,7 +125,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  background: item.id === 'inbox' ? 'var(--warning-bg)' : 'var(--bg-surface-elevated)',
+                  background: item.id === 'inbox' ? 'var(--warning-light)' : 'var(--bg-surface-elevated)',
                   color: item.id === 'inbox' ? 'var(--warning)' : 'var(--text-primary)',
                   padding: '1px 6px',
                   borderRadius: '10px'
@@ -164,10 +162,10 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           <AnimalAvatar avatarId={settings?.avatarId} size={28} />
           <div>
             <div style={{ fontWeight: 600, fontSize: '15px', color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-              Saral
+              Cadence
             </div>
             <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-              सरल • Simple & Calm
+              Calm Life OS
             </div>
           </div>
         </div>

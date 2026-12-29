@@ -18,6 +18,7 @@ import {
 import { eventBus } from '../services/eventBus';
 import { triggerHaptic } from '../utils/haptics';
 import { scheduleReminder, cancelReminder } from '../services/notificationService';
+import { getTodayDateString, getOffsetDateString } from '../utils/dates';
 import type {
   TaskItem,
   ReminderItem,
@@ -64,7 +65,7 @@ export const api = {
     snooze: async (id: string, days = 1) => {
       const task = await db.tasks.get(id);
       if (!task) throw new Error('Task not found');
-      const targetDate = new Date(Date.now() + days * 86400000).toISOString().split('T')[0];
+      const targetDate = getOffsetDateString(days);
       const res = await TaskRepository.update(id, {
         dueDate: targetDate,
         postponeCount: (task.postponeCount || 0) + 1,
@@ -113,7 +114,7 @@ export const api = {
     },
     snooze: async (id: string, minutes = 10) => {
       const targetTime = new Date(Date.now() + minutes * 60000);
-      const newDate = targetTime.toISOString().split('T')[0];
+      const newDate = getOffsetDateString(0, targetTime);
       const newTime = targetTime.toTimeString().slice(0, 5);
       await db.reminders.update(id, {
         date: newDate,
@@ -134,7 +135,7 @@ export const api = {
   expenses: {
     create: async (input: Partial<ExpenseItem>) => {
       const exp = await ExpenseRepository.create({
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayDateString(),
         time: new Date().toTimeString().slice(0, 5),
         currency: 'INR',
         ...input
@@ -197,7 +198,7 @@ export const api = {
 
   commitments: {
     create: async (input: Partial<CommitmentItem> & { personName?: string; commitmentText?: string }) => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getTodayDateString();
       const com = await CommitmentRepository.create({
         who: input.who || input.personName || 'Self',
         what: input.what || input.commitmentText || 'Promise',

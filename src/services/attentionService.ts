@@ -4,7 +4,7 @@
 
 import { db } from '../db/db';
 import type { AttentionItem, LifeLoadAssessment, TaskItem, ConsequenceLevel } from '../types';
-import { getTodayDateString } from '../utils/dates';
+import { getTodayDateString, getOffsetDateString } from '../utils/dates';
 
 export class AttentionService {
   /**
@@ -156,7 +156,7 @@ export class AttentionService {
     }
 
     // 7. UPCOMING FINANCIAL COMMITMENTS (Section 18, 20)
-    const upcomingThreshold = new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0];
+    const upcomingThreshold = getOffsetDateString(4);
     let upcomingPaymentSum = 0;
     for (const r of recurringExpenses) {
       if (r.nextDueDate >= today && r.nextDueDate <= upcomingThreshold) {

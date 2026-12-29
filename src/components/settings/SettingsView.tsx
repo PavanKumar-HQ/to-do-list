@@ -844,7 +844,7 @@ export const SettingsView: React.FC = () => {
               </span>
             </div>
             <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: '1.5', margin: 0 }}>
-              If a task or reminder is not marked complete or snoozed, Saral automatically re-alerts every 10 minutes up to 3 times (1 initial + 2 repeats). Afterwards, it remains safely pinned in your notification tray without battery drain.
+              If a task or reminder is not marked complete or snoozed, Cadence automatically re-alerts every 10 minutes up to 3 times (1 initial + 2 repeats). Afterwards, it remains safely pinned in your notification tray without battery drain.
             </p>
           </div>
 
@@ -870,7 +870,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5', marginBottom: '16px' }}>
-              Install Saral on your phone, tablet, or desktop. Enjoy full offline access, instant boot times, and home-screen convenience without any app store.
+              Install Cadence on your phone, tablet, or desktop. Enjoy full offline access, instant boot times, and home-screen convenience without any app store.
             </p>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -889,7 +889,7 @@ export const SettingsView: React.FC = () => {
 
               <a
                 href={getApkDownloadUrl()}
-                download="saral-life-os.apk"
+                download="cadence-life-os.apk"
                 className="btn btn-secondary btn-sm"
                 style={{ gap: '6px', textDecoration: 'none' }}
               >
@@ -899,7 +899,7 @@ export const SettingsView: React.FC = () => {
 
               <a
                 href={getGitHubRawApkUrl()}
-                download="saral-life-os.apk"
+                download="cadence-life-os.apk"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-secondary btn-sm"
@@ -980,7 +980,7 @@ export const SettingsView: React.FC = () => {
         <div className="card" style={{ padding: '20px', borderRadius: '20px', background: 'var(--bg-surface-elevated)' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px' }}>Local-First Privacy Architecture</h3>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '16px' }}>
-            Saral runs entirely inside your browser sandbox or native container. No user data, analytics, tracking, or network telemetry leaves your device. All queries and relations are indexed inside IndexedDB.
+            Cadence runs entirely inside your browser sandbox or native container. No user data, analytics, tracking, or network telemetry leaves your device. All queries and relations are indexed inside IndexedDB.
           </p>
 
           <div style={{ marginBottom: '16px' }}>
@@ -1034,9 +1034,9 @@ export const SettingsView: React.FC = () => {
             </div>
             <div>
               <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '3px' }}>
-                Does Saral work completely offline?
+                Does Cadence work completely offline?
               </strong>
-              Yes! Saral is completely local-first. You can manage tasks, log expenses, schedule events, and view your calendar with zero internet connection.
+              Yes! Cadence is completely local-first. You can manage tasks, log expenses, schedule events, and view your calendar with zero internet connection.
             </div>
           </div>
         </div>
@@ -1045,7 +1045,7 @@ export const SettingsView: React.FC = () => {
       {/* 7. SUBSECTION: ABOUT */}
       {activeSection === 'about' && (
         <div className="card" style={{ padding: '20px', borderRadius: '20px', background: 'var(--bg-surface-elevated)' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>Saral (सरल)</h3>
+          <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>Cadence</h3>
           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
             Version 1.0.0 (Production Release)
           </div>
