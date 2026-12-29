@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AnimalAvatar } from '../../utils/avatars';
+import { CadenceLogo } from './CadenceLogo';
 
 interface DesktopSidebarProps {
   currentScreen: string;
@@ -105,7 +105,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '8px 12px',
-              borderRadius: 'var(--radius-sm)',
+              borderRadius: 'var(--radius-md)',
               color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
               background: isActive ? 'var(--accent-light)' : 'transparent',
               fontWeight: isActive ? 600 : 500,
@@ -113,7 +113,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               textAlign: 'left',
               width: '100%',
               border: 'none',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              position: 'relative',
+              boxShadow: isActive ? 'inset 3px 0 0 var(--accent)' : 'none'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -158,10 +160,10 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       className="desktop-only-sidebar"
     >
       <div style={{ padding: '8px 12px 16px 12px', borderBottom: '1px solid var(--border-subtle)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <AnimalAvatar avatarId={settings?.avatarId} size={28} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <CadenceLogo size={34} />
           <div>
-            <div style={{ fontWeight: 600, fontSize: '15px', color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+            <div style={{ fontWeight: 700, fontSize: '16px', color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
               Cadence
             </div>
             <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
@@ -173,7 +175,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         <button
           onClick={onOpenQuickAdd}
           className="btn btn-primary"
-          style={{ width: '100%', marginTop: '16px', borderRadius: 'var(--radius-sm)', gap: '8px' }}
+          style={{ width: '100%', marginTop: '16px', borderRadius: '9999px', gap: '8px', minHeight: '40px' }}
         >
           <Plus size={18} />
           <span>Quick Capture</span>

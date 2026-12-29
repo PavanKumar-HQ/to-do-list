@@ -123,11 +123,31 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu size={20} />
           </button>
         )}
-        {titleText ? (
+        {titleText && currentScreen !== 'home' ? (
           <h1 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
             {titleText}
           </h1>
         ) : null}
+
+        {currentScreen === 'home' && (
+          <>
+            <h1 className="mobile-only-title" style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+              {titleText}
+            </h1>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                onOpenSearch();
+              }}
+              className="desktop-search-pill"
+              aria-label="Search anything"
+            >
+              <Search size={15} color="var(--text-muted)" />
+              <span>Search anything...</span>
+            </button>
+          </>
+        )}
 
         {!isOnline && (
           <span

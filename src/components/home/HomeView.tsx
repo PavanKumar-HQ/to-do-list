@@ -659,20 +659,28 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
           <h1
             style={{
-              fontSize: '1.625rem',
+              fontSize: '1.75rem',
               fontWeight: 700,
               color: 'var(--text-primary)',
-              letterSpacing: '-0.025em',
-              margin: '0 0 2px 0',
-              lineHeight: 1.2
+              letterSpacing: '-0.03em',
+              margin: '0 0 6px 0',
+              lineHeight: 1.15
             }}
           >
-            {greeting}
+            {settings?.displayName?.trim() ? (
+              <>
+                {greeting.replace(`, ${settings.displayName.trim()}`, '')},{' '}
+                <span style={{ color: 'var(--accent)' }}>{settings.displayName.trim()}</span>
+              </>
+            ) : (
+              greeting
+            )}
           </h1>
 
           <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-
+            Let&apos;s make today productive.
           </p>
+          <div style={{ width: '44px', height: '2.5px', borderRadius: '9999px', background: 'var(--accent)', marginTop: '8px', opacity: 0.7 }} />
         </div>
 
         {/* Right Date Card — Placed sideways with text in the right empty space */}
@@ -839,324 +847,79 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '12px' }}>
-          {/* 1. Daily Planner */}
-          <button
-            onClick={() => onNavigateTo('goals')}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '12px',
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.borderColor = 'var(--border-strong)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '14px',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <Sun size={24} strokeWidth={2} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                Daily
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                Time Blocks
-              </div>
-            </div>
-          </button>
-
-          {/* 2. Study Planner */}
-          <button
-            onClick={() => onNavigateTo('goals')}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '12px',
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.borderColor = 'var(--border-strong)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '14px',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <GraduationCap size={24} strokeWidth={2} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                Study
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                Syllabus
-              </div>
-            </div>
-          </button>
-
-          {/* 3. Visual Analytics */}
-          <button
-            onClick={() => onNavigateTo('goals')}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '12px',
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.borderColor = 'var(--border-strong)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '14px',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <BarChart3 size={24} strokeWidth={2} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                Visual
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                Metrics
-              </div>
-            </div>
-          </button>
-
-          {/* 4. Habit Tracker */}
-          <button
-            onClick={() => onNavigateTo('goals')}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '12px',
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.borderColor = 'var(--border-strong)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '14px',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <Flame size={24} strokeWidth={2} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                Habits
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                Streaks
-              </div>
-            </div>
-          </button>
-
-          {/* 5. Savings Goals */}
-          <button
-            onClick={() => onNavigateTo('goals')}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '12px',
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.borderColor = 'var(--border-strong)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '14px',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <PiggyBank size={24} strokeWidth={2} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                Savings
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                Run-Rate
-              </div>
-            </div>
-          </button>
-
-          {/* 6. Personal Vault */}
-          <button
-            onClick={() => onNavigateTo('vault')}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '12px',
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.borderColor = 'var(--border-strong)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '14px',
-                background: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              <FolderSearch size={24} strokeWidth={2} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                Vault
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                Where Is It?
-              </div>
-            </div>
-          </button>
+        <div className="growth-grid-3x2">
+          {[
+            { id: 'daily', title: 'Daily', subtitle: 'Time Blocks', screen: 'goals', icon: Sun, bg: 'rgba(13, 148, 136, 0.12)', color: '#0d9488' },
+            { id: 'study', title: 'Study', subtitle: 'Syllabus', screen: 'goals', icon: GraduationCap, bg: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6' },
+            { id: 'visual', title: 'Visual', subtitle: 'Metrics', screen: 'goals', icon: BarChart3, bg: 'rgba(99, 102, 241, 0.12)', color: '#6366f1' },
+            { id: 'habits', title: 'Habits', subtitle: 'Streaks', screen: 'goals', icon: Flame, bg: 'rgba(245, 158, 11, 0.14)', color: '#ea580c' },
+            { id: 'savings', title: 'Savings', subtitle: 'Run-Rate', screen: 'goals', icon: PiggyBank, bg: 'rgba(16, 185, 129, 0.12)', color: '#10b981' },
+            { id: 'vault', title: 'Vault', subtitle: 'Where Is It?', screen: 'vault', icon: FolderSearch, bg: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6' }
+          ].map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <button
+                key={tile.id}
+                type="button"
+                onClick={() => onNavigateTo(tile.screen)}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '14px',
+                  padding: '15px',
+                  borderRadius: '18px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-sm)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
+                }}
+              >
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '13px',
+                    background: tile.bg,
+                    color: tile.color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <Icon size={21} strokeWidth={2.1} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                      {tile.title}
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {tile.subtitle}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      background: 'var(--bg-subtle)',
+                      color: 'var(--text-tertiary)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}
+                  >
+                    <ArrowRight size={13} />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 

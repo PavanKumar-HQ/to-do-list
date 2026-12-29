@@ -101,13 +101,14 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
     <section
       className="card"
       style={{
-        background: 'var(--bg-surface-elevated)',
+        background: 'linear-gradient(135deg, var(--accent-light) 0%, var(--bg-surface-elevated) 75%)',
         border: '1px solid var(--border-subtle)',
-        borderRadius: '18px',
-        padding: '16px',
+        borderRadius: '20px',
+        padding: '16px 18px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '14px'
+        gap: '14px',
+        boxShadow: 'var(--shadow-sm)'
       }}
     >
       {/* Top Row: Momentum Ring + Focus Sprint Timer */}
