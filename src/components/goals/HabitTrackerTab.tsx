@@ -32,7 +32,7 @@ const CATEGORY_CONFIG: Record<HabitCategory, { label: string; color: string; bg:
 };
 
 export const HabitTrackerTab: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<HabitItem | null>(null);
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -134,7 +134,7 @@ export const HabitTrackerTab: React.FC = () => {
   };
 
   const handleDeleteHabit = async (habit: HabitItem) => {
-    if (confirm(`Delete habit "${habit.name}"?`)) {
+    if (await confirmAction(`Delete habit "${habit.name}"?`, { title: 'Delete Habit', confirmLabel: 'Delete' })) {
       await db.habits.update(habit.id, { deletedAt: new Date().toISOString() });
       await logAudit('delete', 'habit' as any, habit.id, `Deleted habit: ${habit.name}`);
       showToast(`Habit deleted`, { type: 'info' });

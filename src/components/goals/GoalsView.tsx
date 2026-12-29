@@ -30,7 +30,7 @@ import { StudyPlannerTab } from './StudyPlannerTab';
 export type GrowthTab = 'dashboard' | 'habits' | 'planner' | 'savings' | 'study' | 'routines' | 'goals';
 
 export const GoalsView: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, promptInput } = useToast();
   const [activeTab, setActiveTab] = useState<GrowthTab>('dashboard');
 
   // Routines & Goals state (preserved)
@@ -365,7 +365,7 @@ export const GoalsView: React.FC = () => {
 
                   <button
                     onClick={async () => {
-                      const addVal = prompt(`Add progress to ${g.title} (${g.unit}):`);
+                      const addVal = await promptInput(`Add progress to ${g.title} (${g.unit}):`, { title: 'Log Progress', placeholder: 'e.g. 25' });
                       if (addVal) {
                         const num = parseFloat(addVal) || 0;
                         await db.goals.update(g.id, {

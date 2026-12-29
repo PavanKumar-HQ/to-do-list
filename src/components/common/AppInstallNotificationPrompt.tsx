@@ -18,10 +18,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
   const [notificationStatus, setNotificationStatus] = useState<string>('default');
   const [showApkInstructions, setShowApkInstructions] = useState<boolean>(false);
   const [isDismissed, setIsDismissed] = useState<boolean>(() => {
-    return (
-      localStorage.getItem('saral_prompt_dismissed_v1') === 'true' ||
-      localStorage.getItem('kanso_prompt_dismissed_v1') === 'true'
-    );
+    return localStorage.getItem('cadence_install_prompt_dismissed_v1') === 'true';
   });
   const [showInstallModal, setShowInstallModal] = useState<boolean>(false);
   const [deviceInfo, setDeviceInfo] = useState<{
@@ -164,8 +161,7 @@ export const AppInstallNotificationPrompt: React.FC = () => {
   const handleDismiss = () => {
     triggerHaptic('light');
     setIsDismissed(true);
-    localStorage.setItem('saral_prompt_dismissed_v1', 'true');
-    localStorage.setItem('kanso_prompt_dismissed_v1', 'true');
+    localStorage.setItem('cadence_install_prompt_dismissed_v1', 'true');
   };
 
   if (isNativeApp) {

@@ -54,7 +54,7 @@ const PRESETS = [
 ];
 
 export const VaultView: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<VaultCategory | 'all'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -161,7 +161,7 @@ export const VaultView: React.FC = () => {
   };
 
   const handleDelete = async (id: string, itemTitle: string) => {
-    if (confirm(`Remove "${itemTitle}" from your Vault?`)) {
+    if (await confirmAction(`Remove "${itemTitle}" from your Vault?`, { title: 'Remove Item', confirmLabel: 'Remove' })) {
       await db.vaultResources.update(id, { deletedAt: new Date().toISOString() });
       showToast('Item moved to Trash');
     }

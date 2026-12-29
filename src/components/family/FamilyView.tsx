@@ -24,7 +24,7 @@ import { ContextModal } from '../common/ContextModal';
 import type { FamilyMemberItem, CareReminderItem, EntityType } from '../../types';
 
 export const FamilyView: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [activeTab, setActiveTab] = useState<'members' | 'reminders'>('members');
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
 
@@ -190,7 +190,7 @@ export const FamilyView: React.FC = () => {
   };
 
   const handleDeleteMember = async (id: string, name: string) => {
-    if (confirm(`Move ${name} to trash?`)) {
+    if (await confirmAction(`Move ${name} to trash?`, { title: 'Move to Trash', confirmLabel: 'Move to Trash' })) {
       await FamilyRepository.softDeleteMember(id);
       showToast(`${name} moved to trash`, { type: 'info' });
       if (selectedMemberId === id) setSelectedMemberId(null);

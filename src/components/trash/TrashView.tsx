@@ -15,7 +15,7 @@ type TrashedItem = {
 };
 
 export const TrashView: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [filterType, setFilterType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -98,7 +98,7 @@ export const TrashView: React.FC = () => {
   };
 
   const handlePermanentDelete = async (item: TrashedItem) => {
-    if (!window.confirm(`Permanently delete "${item.title}"? This action cannot be undone.`)) return;
+    if (!(await confirmAction(`Permanently delete "${item.title}"? This action cannot be undone.`, { title: 'Delete Permanently', confirmLabel: 'Delete' }))) return;
     try {
       // Clean up linked relationships if any
       await db.relationships
@@ -115,7 +115,7 @@ export const TrashView: React.FC = () => {
   };
 
   const handleEmptyTrash = async () => {
-    if (!window.confirm(`Permanently remove all ${trashedItems.length} items in the trash? This cannot be undone.`)) return;
+    if (!(await confirmAction(`Permanently remove all ${trashedItems.length} items in the trash? This cannot be undone.`, { title: 'Empty Trash', confirmLabel: 'Empty Trash' }))) return;
 
     try {
       await Promise.all(

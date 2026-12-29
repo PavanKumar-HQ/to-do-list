@@ -22,7 +22,7 @@ import { useToast } from '../common/ToastContext';
 import type { SavingsGoalItem } from '../../types';
 
 export const SavingsGoalsTab: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoalItem | null>(null);
@@ -123,7 +123,7 @@ export const SavingsGoalsTab: React.FC = () => {
   };
 
   const handleDeleteGoal = async (goal: SavingsGoalItem) => {
-    if (confirm(`Delete savings goal "${goal.title}"?`)) {
+    if (await confirmAction(`Delete savings goal "${goal.title}"?`, { title: 'Delete Goal', confirmLabel: 'Delete' })) {
       await db.savingsGoals.update(goal.id, { deletedAt: new Date().toISOString() });
       await logAudit('delete', 'savings_goal', goal.id, `Deleted savings goal: ${goal.title}`);
       showToast('Savings goal deleted', { type: 'info' });

@@ -25,7 +25,7 @@ import { NoteRepository } from '../../repositories/NoteRepository';
 import type { NoteItem, IdeaItem, ChecklistItem, EntityType } from '../../types';
 
 export const NotesView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ onOpenQuickAdd }) => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [activeTab, setActiveTab] = useState<'notes' | 'ideas'>('notes');
   
   // Inline quick capture
@@ -555,9 +555,9 @@ export const NotesView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                     </button>
                     <button
                       type="button"
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirm(`Delete idea "${idea.title}"?`)) {
+                        if (await confirmAction(`Delete idea "${idea.title}"?`, { title: 'Delete Idea', confirmLabel: 'Delete' })) {
                           handleDeleteIdea(idea.id, idea.title);
                         }
                       }}
@@ -1014,6 +1014,7 @@ const NoteCard: React.FC<{
   onDelete: () => void;
   onToggleChecklist: (index: number) => void;
 }> = ({ note, onClick, onEdit, onPin, onDuplicate, onDelete, onToggleChecklist }) => {
+  const { confirmAction } = useToast();
   const completedChecklistCount = note.checklistItems?.filter((c) => c.done).length || 0;
   const totalChecklistCount = note.checklistItems?.length || 0;
 
@@ -1073,9 +1074,9 @@ const NoteCard: React.FC<{
           </button>
           <button
             type="button"
-            onClick={(e) => {
+            onClick={async (e) => {
               e.stopPropagation();
-              if (confirm(`Delete note "${note.title}"?`)) {
+              if (await confirmAction(`Delete note "${note.title}"?`, { title: 'Delete Note', confirmLabel: 'Delete' })) {
                 onDelete();
               }
             }}

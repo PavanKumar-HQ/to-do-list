@@ -23,7 +23,7 @@ import { useToast } from '../common/ToastContext';
 import type { StudySubjectItem, StudyChapter } from '../../types';
 
 export const StudyPlannerTab: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const [isNewSubjectOpen, setIsNewSubjectOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<StudySubjectItem | null>(null);
   const [expandedSubjectIds, setExpandedSubjectIds] = useState<Record<string, boolean>>({});
@@ -179,7 +179,7 @@ export const StudyPlannerTab: React.FC = () => {
   };
 
   const handleDeleteSubject = async (subject: StudySubjectItem) => {
-    if (confirm(`Delete subject "${subject.title}" and all its chapters?`)) {
+    if (await confirmAction(`Delete subject "${subject.title}" and all its chapters?`, { title: 'Delete Subject', confirmLabel: 'Delete' })) {
       await db.studySubjects.update(subject.id, { deletedAt: new Date().toISOString() });
       await logAudit('delete', 'study_subject' as any, subject.id, `Deleted study subject: ${subject.title}`);
       showToast('Subject deleted', { type: 'info' });

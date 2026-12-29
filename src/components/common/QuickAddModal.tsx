@@ -48,7 +48,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   defaultType,
   defaultDate
 }) => {
-  const { showToast } = useToast();
+  const { showToast, promptInput } = useToast();
   const [viewMode, setViewMode] = useState<'grid' | 'form'>('form');
   const [activeType, setActiveType] = useState<EntityType>('task');
   const [naturalText, setNaturalText] = useState('');
@@ -786,8 +786,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       <span>Project / Context</span>
                       <button
                         type="button"
-                        onClick={() => {
-                          const custom = prompt('Enter project/context tag:');
+                        onClick={async () => {
+                          const custom = await promptInput('Enter project/context tag:', { title: 'Custom Context', placeholder: 'e.g. Studio' });
                           if (custom && custom.trim()) setContextTag(custom.trim());
                         }}
                         className="btn-ghost"

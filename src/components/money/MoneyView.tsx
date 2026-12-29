@@ -31,7 +31,7 @@ import { eventBus } from '../../services/eventBus';
 import type { ExpenseItem, IncomeItem, BudgetItem, RecurringExpenseItem, CreditCardItem, SavingsGoalItem, WarrantyItem, EntityType, PaymentMethod } from '../../types';
 
 export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ onOpenQuickAdd }) => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction, promptInput } = useToast();
   const currentMonth = getCurrentMonthString();
   const todayStr = getTodayDateString();
 
@@ -689,9 +689,9 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                               </button>
                               <button
                                 type="button"
-                                onClick={(e) => {
+                                onClick={async (e) => {
                                   e.stopPropagation();
-                                  if (confirm(`Delete expense of ${formatMoney(exp.amountMinor)}?`)) {
+                                  if (await confirmAction(`Delete expense of ${formatMoney(exp.amountMinor)}?`, { title: 'Delete Expense', confirmLabel: 'Delete' })) {
                                     handleDeleteExpense(exp.id, exp.amountMinor);
                                   }
                                 }}
@@ -804,9 +804,9 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                       </button>
                       <button
                         type="button"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirm(`Delete expense of ${formatMoney(exp.amountMinor)}?`)) {
+                          if (await confirmAction(`Delete expense of ${formatMoney(exp.amountMinor)}?`, { title: 'Delete Expense', confirmLabel: 'Delete' })) {
                             handleDeleteExpense(exp.id, exp.amountMinor);
                           }
                         }}
@@ -905,9 +905,9 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                     <Copy size={14} />
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      if (confirm(`Delete expense of ${formatMoney(exp.amountMinor)}?`)) {
+                      if (await confirmAction(`Delete expense of ${formatMoney(exp.amountMinor)}?`, { title: 'Delete Expense', confirmLabel: 'Delete' })) {
                         handleDeleteExpense(exp.id, exp.amountMinor);
                       }
                     }}
@@ -1053,13 +1053,14 @@ export const MoneyView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Savings & Purchase Milestones</span>
             <button
-              onClick={() => {
-                const title = prompt('Goal Title (e.g. MacBook, Emergency Fund):');
-                const target = prompt('Target Amount (e.g. 50000):');
+              onClick={async () => {
+                const title = await promptInput('Goal Title:', { title: 'New Savings Goal', placeholder: 'e.g. MacBook, Emergency Fund' });
+                if (!title?.trim()) return;
+                const target = await promptInput('Target Amount:', { title: 'Target Amount', placeholder: 'e.g. 50000' });
                 if (title && target) {
-                  db.savingsGoals.add({
+                  await db.savingsGoals.add({
                     id: generateId(),
-                    title,
+                    title: title.trim(),
                     targetAmountMinor: toMinorUnits(parseFloat(target) || 0),
                     currentAmountMinor: 0,
                     createdAt: new Date().toISOString(),

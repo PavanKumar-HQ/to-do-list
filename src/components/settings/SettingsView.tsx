@@ -876,8 +876,7 @@ export const SettingsView: React.FC = () => {
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 onClick={() => {
-                  localStorage.removeItem('saral_prompt_dismissed_v1');
-                  localStorage.removeItem('kanso_prompt_dismissed_v1');
+                  localStorage.removeItem('cadence_install_prompt_dismissed_v1');
                   window.dispatchEvent(new CustomEvent('saral:open-install-guide'));
                 }}
                 className="btn btn-primary btn-sm"

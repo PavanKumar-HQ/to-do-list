@@ -31,7 +31,7 @@ import { DocumentScannerModal } from './DocumentScannerModal';
 import type { DocumentItem, DocumentCategory, EntityType } from '../../types';
 
 export const DocumentsView: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // States
@@ -196,7 +196,7 @@ export const DocumentsView: React.FC = () => {
   };
 
   const handleDeleteDoc = async (doc: DocumentItem) => {
-    if (confirm(`Move "${doc.title}" to trash?`)) {
+    if (await confirmAction(`Move "${doc.title}" to trash?`, { title: 'Move to Trash', confirmLabel: 'Move to Trash' })) {
       await DocumentRepository.softDelete(doc.id);
       showToast(`Moved ${doc.title} to trash`, { type: 'info' });
       if (previewDoc?.id === doc.id) setPreviewDoc(null);

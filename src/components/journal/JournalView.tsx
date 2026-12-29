@@ -24,7 +24,7 @@ import { useToast } from '../common/ToastContext';
 import type { JournalEntry } from '../../types';
 
 export const JournalView: React.FC = () => {
-  const { showToast } = useToast();
+  const { showToast, confirmAction } = useToast();
   const todayStr = getTodayDateString();
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
@@ -406,9 +406,9 @@ export const JournalView: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirm(`Delete journal entry for ${formatDisplayDate(entry.date)}?`)) {
+                          if (await confirmAction(`Delete journal entry for ${formatDisplayDate(entry.date)}?`, { title: 'Delete Entry', confirmLabel: 'Delete' })) {
                             handleDeleteEntry(entry.id, entry.date);
                           }
                         }}
