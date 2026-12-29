@@ -1,19 +1,19 @@
-# Saral Life OS — Private, Local-First Personal Operating System
+# Cadence Life OS — Private, Local-First Personal Operating System
 
 <div align="center">
 
-[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-v1.0.0_(Latest)-10b981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/saral-life-os.apk)
+[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-v1.0.0_(Latest)-10b981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk)
 [![Live Web App](https://img.shields.io/badge/Live_Web_App-GitHub_Pages-6366f1?style=for-the-badge&logo=githubpages&logoColor=white)](https://pavankumar-hq.github.io/to-do-list/)
 [![GitHub Release](https://img.shields.io/badge/Release-v1.0.0-blue?style=for-the-badge&logo=github&logoColor=white)](https://github.com/PavanKumar-HQ/to-do-list/releases/tag/v1.0.0)
 
 <br/>
 
 ### 📲 Scan with your Phone Camera to Install
-<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/saral-life-os.apk" alt="Scan to download APK" width="160" height="160" />
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk" alt="Scan to download APK" width="160" height="160" />
 
 <br/>
 
-**[👉 Tap here to Download `saral-life-os.apk` directly on Android](https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/saral-life-os.apk)**
+**[👉 Tap here to Download `cadence-life-os.apk` directly on Android](https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk)**
 
 <br/>
 
@@ -34,10 +34,10 @@
 
 ## 📱 Android App Installation (1 Minute)
 
-1. **Download APK**: Tap [saral-life-os.apk](https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/saral-life-os.apk) on your Android phone or scan the QR code above.
+1. **Download APK**: Tap [cadence-life-os.apk](https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk) on your Android phone or scan the QR code above.
 2. **Open**: When downloaded, tap **Open** in your browser or from your phone's notification bar.
-3. **Allow**: If Android prompts *"Install unknown apps"*, tap **Settings** and enable **"Allow from this source"**.
-4. **Install**: Tap **Install**. Saral will now be available in your app drawer as a true native Android app!
+3. **Allow**: If Android prompts *"Install unknown apps"*, tap **Settings** and enable **"Allow from this source"** (if Play Protect prompts, tap **More details → Install anyway**).
+4. **Install**: Tap **Install**. Cadence will now be available in your app drawer as a true native Android app!
 
 ---
 
