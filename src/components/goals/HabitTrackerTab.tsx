@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { db, generateId, logAudit } from '../../db/db';
 import { getTodayDateString, formatDisplayDate } from '../../utils/dates';
+import { toggleHabitForDate } from '../../services/momentumService';
 import { useToast } from '../common/ToastContext';
 import type { HabitItem, HabitCategory } from '../../types';
 
@@ -124,56 +125,11 @@ export const HabitTrackerTab: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  // Toggle completion for a specific date and recalculate streaks accurately
+  // Toggle completion for a specific date and recalculate streaks via shared service
   const handleToggleDay = async (habit: HabitItem, dateStr: string) => {
-    const isCompleted = habit.completedDates.includes(dateStr);
-    let updatedDates: string[];
-
-    if (isCompleted) {
-      updatedDates = habit.completedDates.filter((d) => d !== dateStr);
-    } else {
-      updatedDates = [...habit.completedDates, dateStr].sort();
-    }
-
-    // Calculate active streak
-    const dateSet = new Set(updatedDates);
-    let currentStreak = 0;
-    const checkDate = new Date();
-
-    // Check today or yesterday as start of active streak
-    const today = getTodayDateString();
-    const yesterdayDate = new Date();
-    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-    const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
-
-    let cursor = dateSet.has(today) ? new Date() : (dateSet.has(yesterday) ? yesterdayDate : null);
-
-    if (cursor) {
-      while (true) {
-        const y = cursor.getFullYear();
-        const m = String(cursor.getMonth() + 1).padStart(2, '0');
-        const d = String(cursor.getDate()).padStart(2, '0');
-        const str = `${y}-${m}-${d}`;
-        if (dateSet.has(str)) {
-          currentStreak++;
-          cursor.setDate(cursor.getDate() - 1);
-        } else {
-          break;
-        }
-      }
-    }
-
-    const newBestStreak = Math.max(habit.bestStreak || 0, currentStreak);
-
-    await db.habits.update(habit.id, {
-      completedDates: updatedDates,
-      streak: currentStreak,
-      bestStreak: newBestStreak,
-      updatedAt: new Date().toISOString()
-    });
-
-    if (!isCompleted && dateStr === todayStr) {
-      showToast(`Completed "${habit.name}" today! Streak: ${currentStreak} days`, { type: 'success' });
+    const res = await toggleHabitForDate(habit.id, dateStr);
+    if (res.completedToday && dateStr === todayStr) {
+      showToast(`Completed "${habit.name}" today! Streak: ${res.streak} days`, { type: 'success' });
     }
   };
 

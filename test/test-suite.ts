@@ -54,6 +54,7 @@ import { scanExpiringItems } from '../src/services/expiryRadarService';
 import { selectMorningTopThree, lockMorningPriorities } from '../src/services/morningRitualService';
 import { getNewYearMotivation, applyNewYearStarterPack } from '../src/services/newYearService';
 import { calculateDailyMomentum, toggleHabitForDate } from '../src/services/momentumService';
+import { getSeasonalMode } from '../src/services/seasonalService';
 
 async function runTestSuite() {
   console.log('=====================================================');
@@ -1547,6 +1548,43 @@ async function runTestSuite() {
 
   const toggledOff = await toggleHabitForDate(createdPack.habitId, '2026-12-29');
   assert(toggledOff.completedToday === false && toggledOff.streak === 0, 'Toggling habit off removes today and resets streak');
+
+  // -----------------------------------------------------------------
+  // 49. SEASONAL CHRISTMAS & NEW YEAR MODES + STREAK EDGE CASE (TDD)
+  // -----------------------------------------------------------------
+  console.log('\n--- 49. Seasonal Modes & Habit Streak Preservation ---');
+
+  assert(
+    getSeasonalMode(new Date(2026, 11, 29, 22, 0, 0)) === 'christmas',
+    'Dec 29 activates christmas seasonal mode'
+  );
+  assert(
+    getSeasonalMode(new Date(2026, 11, 31, 23, 59, 59)) === 'christmas',
+    'Dec 31 11:59:59 PM remains in christmas mode'
+  );
+  assert(
+    getSeasonalMode(new Date(2027, 0, 1, 0, 0, 0)) === 'new_year',
+    'Jan 1 00:00:00 transitions to new_year celebration mode'
+  );
+  assert(
+    getSeasonalMode(new Date(2027, 0, 1, 23, 59, 59)) === 'new_year',
+    'Jan 1 23:59:59 remains in new_year mode'
+  );
+  assert(
+    getSeasonalMode(new Date(2027, 0, 2, 0, 0, 0)) === 'none',
+    'Jan 2 automatically turns off seasonal effects'
+  );
+
+  await toggleHabitForDate(createdPack.habitId, '2026-12-27');
+  await toggleHabitForDate(createdPack.habitId, '2026-12-28');
+  const day3 = await toggleHabitForDate(createdPack.habitId, '2026-12-29');
+  assert(day3.streak === 3, '3 consecutive days builds a 3-day streak');
+  const day3Unchecked = await toggleHabitForDate(createdPack.habitId, '2026-12-29');
+  const habitRecordAfterUncheck = await db.habits.get(createdPack.habitId);
+  assert(
+    day3Unchecked.streak === 2 && habitRecordAfterUncheck?.bestStreak === 3,
+    'Unchecking today preserves yesterday 2-day streak and keeps bestStreak at 3'
+  );
 
   const total = passed + failed;
   console.log(`\n=====================================================`);

@@ -159,6 +159,15 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
 
   const [inlineTaskTitle, setInlineTaskTitle] = useState('');
 
+  const handleMarkAllDone = async () => {
+    const targets = filteredTasks.filter((t) => t.status !== 'completed');
+    if (targets.length === 0) return;
+    for (const t of targets) {
+      await TaskRepository.complete(t.id);
+    }
+    showToast(`Marked ${targets.length} tasks as completed`, { type: 'success' });
+  };
+
   const handleInlineCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanTitle = inlineTaskTitle.trim();
@@ -185,7 +194,19 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
         <div style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>
           {allTasks.filter(t => t.status !== 'completed').length} active tasks
         </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          {activeTab !== 'completed' && filteredTasks.length >= 2 && (
+            <button
+              type="button"
+              onClick={handleMarkAllDone}
+              className="btn btn-secondary btn-sm"
+              style={{ gap: '5px' }}
+              title="Mark all visible tasks as completed"
+            >
+              <CheckCircle size={14} color="var(--accent)" />
+              <span>Mark All Done</span>
+            </button>
+          )}
           <button
             onClick={handleCheckUpcoming}
             className="btn btn-secondary btn-sm"

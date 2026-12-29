@@ -11,6 +11,7 @@ import { NameOnboardingModal } from './components/common/NameOnboardingModal';
 import { ViewSkeleton } from './components/common/ViewSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { InAppReminderAlert } from './components/common/InAppReminderAlert';
+import { SeasonalOverlay } from './components/common/SeasonalOverlay';
 import { applyAccentToDocument } from './utils/theme';
 import { lazyRetry } from './utils/lazyRetry';
 
@@ -436,6 +437,9 @@ export function AppContent() {
 
       {/* In-App Reminder Alert System */}
       <InAppReminderAlert />
+
+      {/* Seasonal Holiday & New Year Effects */}
+      <SeasonalOverlay />
 
       {/* Global Modals */}
       <QuickAddModal
