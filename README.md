@@ -2,24 +2,24 @@
 
 <div align="center">
 
-[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-v1.0.0_(Latest)-10b981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk)
+[![Download Android APK](https://img.shields.io/badge/Download_Android_APK-Latest_Release-10b981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/cadence-life-os.apk)
 [![Live Web App](https://img.shields.io/badge/Live_Web_App-GitHub_Pages-6366f1?style=for-the-badge&logo=githubpages&logoColor=white)](https://pavankumar-hq.github.io/to-do-list/)
 [![GitHub Release](https://img.shields.io/badge/Release-v1.0.0-blue?style=for-the-badge&logo=github&logoColor=white)](https://github.com/PavanKumar-HQ/to-do-list/releases/tag/v1.0.0)
 
 <br/>
 
 ### 📲 Scan with your Phone Camera to Install
-<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk" alt="Scan to download APK" width="160" height="160" />
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/cadence-life-os.apk" alt="Scan to download APK" width="160" height="160" />
 
 <br/>
 
-**[👉 Tap here to Download `cadence-life-os.apk` directly on Android](https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk)**
+**[👉 Tap here to Download `cadence-life-os.apk` directly on Android](https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/cadence-life-os.apk)**
 
 <br/>
 
 ![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=black&style=for-the-badge)
 ![Capacitor](https://img.shields.io/badge/Capacitor-Android_Native-3880FF?logo=capacitor&logoColor=white&style=for-the-badge)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white&style=for-the-badge)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white&style=for-the-badge)
 ![Dexie.js](https://img.shields.io/badge/IndexedDB-Dexie.js%20v4-8B5CF6?logo=database&logoColor=white&style=for-the-badge)
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-14B8A6?logo=shield&logoColor=white&style=for-the-badge)
 
@@ -34,7 +34,7 @@
 
 ## 📱 Android App Installation (1 Minute)
 
-1. **Download APK**: Tap [cadence-life-os.apk](https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk) on your Android phone or scan the QR code above.
+1. **Download APK**: Tap [cadence-life-os.apk](https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/cadence-life-os.apk) on your Android phone or scan the QR code above.
 2. **Open**: When downloaded, tap **Open** in your browser or from your phone's notification bar.
 3. **Allow**: If Android prompts *"Install unknown apps"*, tap **Settings** and enable **"Allow from this source"** (if Play Protect prompts, tap **More details → Install anyway**).
 4. **Install**: Tap **Install**. Cadence will now be available in your app drawer as a true native Android app!
@@ -53,7 +53,7 @@
 ## 🏗️ Architecture & Modules
 
 ```text
-                                  SARAL LIFE OS
+                                 CADENCE LIFE OS
                                         │
          ┌──────────────────────────────┼──────────────────────────────┐
          │                              │                              │
@@ -185,9 +185,9 @@ Open **[http://localhost:5173/](http://localhost:5173/)** in your browser.
 
 ### 3. Run Automated Tests
 ```bash
-npx tsx test/test-suite.ts
+npm test
 ```
-Executes all **121 automated tests** covering database schemas, API layer, sound synthesis, notification timeouts, date arithmetic, natural language parser, and multi-tab synchronization.
+Executes all **278 automated tests** covering database schemas, API layer, sound synthesis, notification timeouts, date arithmetic, natural language parser, and multi-tab synchronization.
 
 ### 4. Build for Production
 ```bash

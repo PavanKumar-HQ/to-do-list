@@ -10,7 +10,19 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.vite
 *.local
+
+# Secrets, environment & signing credentials
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+
+# Release binaries (distributed via GitHub Releases, not Git)
+*.apk
 
 # Editor directories and files
 .vscode/*

@@ -1242,7 +1242,7 @@ async function runTestSuite() {
   console.log('\n--- 42. Android APK Resolution & Download URL Invariants ---');
 
   const githubRawUrl = getGitHubRawApkUrl();
-  assert(githubRawUrl.includes('raw/main/public/cadence-life-os.apk'), 'GitHub mirror URL points to raw main APK');
+  assert(githubRawUrl.includes('releases/latest/download/cadence-life-os.apk'), 'GitHub mirror URL points to latest GitHub Release APK');
 
   // Test Node/SSR fallback
   const defaultUrl = getApkDownloadUrl();

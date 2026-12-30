@@ -23,8 +23,8 @@ export function getApkDownloadUrl(): string {
 }
 
 /**
- * Direct GitHub mirror link in case the static host has MIME-type or cache restrictions
+ * Direct GitHub Releases link in case the static host does not serve the APK
  */
 export function getGitHubRawApkUrl(): string {
-  return 'https://github.com/PavanKumar-HQ/to-do-list/raw/main/public/cadence-life-os.apk';
+  return 'https://github.com/PavanKumar-HQ/to-do-list/releases/latest/download/cadence-life-os.apk';
 }
