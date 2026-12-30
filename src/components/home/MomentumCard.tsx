@@ -226,7 +226,7 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
               All Habits
             </button>
           </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="no-scrollbar" style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px' }}>
             {habits.slice(0, 3).map((habit) => {
               const done = (habit.completedDates || []).includes(todayStr);
               return (
@@ -235,7 +235,7 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
                   type="button"
                   onClick={() => handleToggleHabit(habit.id, habit.name)}
                   className={`btn btn-pill ${done ? 'btn-pill-primary' : ''}`}
-                  style={{ fontSize: '12px', gap: '6px' }}
+                  style={{ fontSize: '12.5px', gap: '6px', flexShrink: 0 }}
                 >
                   {done ? <Check size={13} /> : <Flame size={13} color="var(--warning)" />}
                   <span>{habit.name}</span>
@@ -254,7 +254,7 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
         <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
           How&apos;s your energy?
         </span>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+        <div className="no-scrollbar" style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px' }}>
           {MOOD_OPTIONS.map((m) => {
             const Icon = m.icon;
             const active = todayJournal?.mood === m.id;
@@ -264,7 +264,7 @@ export const MomentumCard: React.FC<MomentumCardProps> = ({ todayStr, onNavigate
                 type="button"
                 onClick={() => handleMoodPick(m.id)}
                 className={`btn btn-pill ${active ? 'btn-pill-primary' : ''}`}
-                style={{ padding: '6px 10px', minHeight: '38px', fontSize: '11.5px', gap: '4px', flexShrink: 0 }}
+                style={{ padding: '6px 12px', minHeight: '36px', fontSize: '12px', gap: '5px', flexShrink: 0 }}
                 aria-label={`Mood ${m.label}`}
                 title={m.label}
               >

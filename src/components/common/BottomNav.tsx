@@ -48,7 +48,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         justifyContent: 'space-around',
         zIndex: 800,
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        boxShadow: '0 -1px 3px rgba(0,0,0,0.03)'
+        boxShadow: 'var(--glass-highlight), 0 -4px 20px rgba(0, 0, 0, 0.05)'
       }}
       className="mobile-only-nav"
     >
@@ -108,13 +108,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     position: 'absolute',
                     top: '-3px',
                     right: '-2px',
-                    background: item.id === 'goals' ? 'rgba(239, 68, 68, 0.15)' : 'var(--accent)',
-                    color: item.id === 'goals' ? '#ef4444' : '#ffffff',
+                    background: item.id === 'goals' ? 'var(--accent-light)' : 'var(--accent)',
+                    color: item.id === 'goals' ? 'var(--accent)' : '#ffffff',
                     fontSize: '9.5px',
                     fontWeight: 700,
                     borderRadius: '10px',
-                    padding: '0.5px 4.5px',
-                    lineHeight: '11px',
+                    padding: '0.5px 5px',
+                    lineHeight: '12px',
                     border: '1px solid var(--border-subtle)'
                   }}
                 >

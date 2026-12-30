@@ -105,17 +105,17 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '8px 12px',
-              borderRadius: 'var(--radius-md)',
+              borderRadius: '10px',
               color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
               background: isActive ? 'var(--accent-light)' : 'transparent',
+              border: isActive ? '1px solid color-mix(in srgb, var(--accent) 24%, transparent)' : '1px solid transparent',
               fontWeight: isActive ? 600 : 500,
               fontSize: '13.5px',
               textAlign: 'left',
               width: '100%',
-              border: 'none',
               cursor: 'pointer',
               position: 'relative',
-              boxShadow: isActive ? 'inset 3px 0 0 var(--accent)' : 'none'
+              transition: 'background 0.14s ease, color 0.14s ease, border-color 0.14s ease'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

@@ -95,6 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
         paddingTop: 'env(safe-area-inset-top, 0px)',
         paddingLeft: 'max(16px, env(safe-area-inset-left, 16px))',
         paddingRight: 'max(16px, env(safe-area-inset-right, 16px))',
+        boxShadow: 'var(--glass-highlight), var(--shadow-sm)',
         userSelect: 'none',
         WebkitTapHighlightColor: 'transparent'
       }}
@@ -143,8 +144,24 @@ export const Header: React.FC<HeaderProps> = ({
               className="desktop-search-pill"
               aria-label="Search anything"
             >
-              <Search size={15} color="var(--text-muted)" />
-              <span>Search anything...</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <Search size={15} color="var(--text-muted)" />
+                <span>Search anything...</span>
+              </span>
+              <kbd
+                style={{
+                  fontSize: '11px',
+                  fontFamily: 'inherit',
+                  fontWeight: 600,
+                  padding: '2px 6px',
+                  borderRadius: '6px',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-tertiary)'
+                }}
+              >
+                ⌘K
+              </kbd>
             </button>
           </>
         )}

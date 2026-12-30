@@ -757,34 +757,31 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
           2. QUICK CAPTURE CARD (Image 2)
           ===================================================================== */}
       <section
-        className="card"
+        className="card card-interactive"
         onClick={() => onOpenQuickAdd('task')}
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '14px 16px',
-          background: 'var(--bg-surface-elevated)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '16px',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease'
+          padding: '15px 16px',
+          background: 'var(--bg-surface)',
+          borderRadius: '18px'
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
             style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
-              background: 'rgba(56, 189, 248, 0.15)',
+              width: '38px',
+              height: '38px',
+              borderRadius: '11px',
+              background: 'var(--accent-light)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0
             }}
           >
-            <CheckSquare size={18} color="#38bdf8" />
+            <CheckSquare size={18} color="var(--accent)" />
           </div>
           <div>
             <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -861,21 +858,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               <button
                 key={tile.id}
                 type="button"
+                className="growth-tile"
                 onClick={() => onNavigateTo(tile.screen)}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '14px',
-                  padding: '15px',
-                  borderRadius: '18px',
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  boxShadow: 'var(--shadow-sm)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
-                }}
               >
                 <div
                   style={{
