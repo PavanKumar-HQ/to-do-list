@@ -188,8 +188,8 @@ export const AppInstallNotificationPrompt: React.FC = () => {
 
   return (
     <>
-      {/* Top Banner — shown in browser only, hidden in installed native/PWA */}
-      {!isDismissed && (needsNotification || needsInstall) && (
+      {/* Install / Download modal is opened on-demand from Settings -> Install & Apps */}
+      {false && !isDismissed && (needsNotification || needsInstall) && (
         <div
           style={{
             background: 'var(--bg-surface, #ffffff)',

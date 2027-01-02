@@ -167,10 +167,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               justifyContent: isCollapsed ? 'center' : 'space-between',
               padding: isCollapsed ? '9px' : '7px 10px',
               borderRadius: '9px',
-              color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-              background: isActive ? 'var(--accent-light)' : 'transparent',
+              color: isActive ? '#FFFFFF' : '#B6B4C6',
+              background: isActive
+                ? 'linear-gradient(90deg, rgba(120, 101, 215, 0.42), rgba(120, 101, 215, 0.16))'
+                : 'transparent',
               border: isActive
-                ? '1px solid color-mix(in srgb, var(--accent) 24%, transparent)'
+                ? '1px solid rgba(155, 138, 251, 0.38)'
                 : '1px solid transparent',
               fontWeight: isActive ? 600 : 500,
               fontSize: '13.5px',
@@ -182,7 +184,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-              <Icon size={17} />
+              <Icon size={16} />
               {!isCollapsed && (
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {item.label}
@@ -194,9 +196,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  background: item.id === 'inbox' ? 'var(--warning-light)' : 'var(--bg-subtle)',
-                  color: item.id === 'inbox' ? 'var(--warning)' : 'var(--text-primary)',
-                  padding: '1px 6px',
+                  background: 'rgba(255, 255, 255, 0.12)',
+                  color: '#E5E4F0',
+                  padding: '1px 7px',
                   borderRadius: '10px'
                 }}
               >
@@ -217,8 +219,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         top: 0,
         bottom: 0,
         left: 0,
-        background: 'var(--bg-surface)',
-        borderRight: '1px solid var(--border-subtle)',
+        background: 'linear-gradient(180deg, #161524 0%, #1C1A2D 60%, #181626 100%)',
+        borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+        color: '#F3F2EE',
         display: 'flex',
         flexDirection: 'column',
         zIndex: 600,
@@ -227,17 +230,17 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       }}
       className="desktop-only-sidebar"
     >
-      <div style={{ padding: isCollapsed ? '4px 0 12px' : '4px 6px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
+      <div style={{ padding: isCollapsed ? '4px 0 12px' : '4px 6px 14px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: isCollapsed ? 'center' : 'space-between', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <CadenceLogo size={32} />
             {!isCollapsed && (
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '15.5px', color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+                <div style={{ fontWeight: 700, fontSize: '15.5px', color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
                   Cadence
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  Personal OS · Offline
+                <div style={{ fontSize: '11px', color: '#9D9BB2' }}>
+                  Personal OS
                 </div>
               </div>
             )}
@@ -251,7 +254,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--text-muted)',
+                color: '#9D9BB2',
                 cursor: 'pointer',
                 padding: '6px',
                 borderRadius: '8px',
@@ -387,8 +390,27 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         )}
       </div>
 
-      {onOpenInvite && (
-        <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', marginTop: 'auto' }}>
+      <div style={{ paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {!isCollapsed && (
+          <div
+            style={{
+              padding: '8px 10px',
+              borderRadius: '10px',
+              background: 'rgba(16, 185, 129, 0.1)',
+              border: '1px solid rgba(16, 185, 129, 0.22)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: '#6EE7B7' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#34D399' }} />
+              <span>Offline Ready</span>
+            </div>
+            <div style={{ fontSize: '11px', color: '#9D9BB2', marginTop: '2px' }}>
+              All data saved locally
+            </div>
+          </div>
+        )}
+
+        {onOpenInvite && (
           <button
             onClick={onOpenInvite}
             title="Invite & Share App"
@@ -399,23 +421,23 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               justifyContent: isCollapsed ? 'center' : 'flex-start',
               gap: '10px',
               padding: isCollapsed ? '9px' : '8px 10px',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text-secondary)',
-              background: 'var(--bg-subtle)',
+              borderRadius: '8px',
+              color: '#D5D4E2',
+              background: 'rgba(255, 255, 255, 0.06)',
               fontWeight: 500,
-              fontSize: '13px',
+              fontSize: '12.5px',
               textAlign: 'left',
               width: '100%',
-              border: '1px solid var(--border-subtle)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
           >
-            <Share2 size={16} />
-            {!isCollapsed && <span>Invite & Share App</span>}
+            <Share2 size={15} />
+            {!isCollapsed && <span>Invite &amp; Share App</span>}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   );
 };

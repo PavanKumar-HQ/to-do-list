@@ -86,26 +86,24 @@ export const Header: React.FC<HeaderProps> = ({
       className="app-header"
       style={{
         height: 'calc(var(--header-height) + env(safe-area-inset-top, 0px))',
-        background: 'var(--glass-surface)',
-        backdropFilter: 'var(--glass-blur)',
-        WebkitBackdropFilter: 'var(--glass-blur)',
-        borderBottom: '1px solid var(--border-subtle)',
+        background: '#1C1B2D',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        color: '#F3F2EE',
         position: 'sticky',
         top: 0,
         zIndex: 500,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 16px',
+        padding: '0 20px',
         paddingTop: 'env(safe-area-inset-top, 0px)',
         paddingLeft: 'max(16px, env(safe-area-inset-left, 16px))',
         paddingRight: 'max(16px, env(safe-area-inset-right, 16px))',
-        boxShadow: 'var(--glass-highlight), var(--shadow-sm)',
         userSelect: 'none',
         WebkitTapHighlightColor: 'transparent'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
         {onOpenMenu && (
           <button
             onClick={() => {
@@ -120,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--text-primary)',
+              color: '#F3F2EE',
               padding: 0
             }}
             aria-label="Open navigation menu"
@@ -130,14 +128,14 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
         {titleText && currentScreen !== 'home' ? (
-          <h1 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+          <h1 style={{ fontSize: '16px', fontWeight: 600, color: '#FFFFFF', letterSpacing: '-0.02em', margin: 0 }}>
             {titleText}
           </h1>
         ) : null}
 
         {currentScreen === 'home' && (
           <>
-            <h1 className="mobile-only-title" style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+            <h1 className="mobile-only-title" style={{ fontSize: '16px', fontWeight: 600, color: '#FFFFFF', letterSpacing: '-0.02em', margin: 0 }}>
               {titleText}
             </h1>
             <button
@@ -147,22 +145,29 @@ export const Header: React.FC<HeaderProps> = ({
                 onOpenSearch();
               }}
               className="desktop-search-pill"
+              style={{
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: '#B6B4C6',
+                maxWidth: '420px',
+                width: '100%'
+              }}
               aria-label="Search anything"
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <Search size={15} color="var(--text-muted)" />
+                <Search size={14} color="#9D9BB2" />
                 <span>Search anything...</span>
               </span>
               <kbd
                 style={{
-                  fontSize: '11px',
+                  fontSize: '10.5px',
                   fontFamily: 'inherit',
                   fontWeight: 600,
                   padding: '2px 6px',
                   borderRadius: '6px',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-tertiary)'
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  color: '#D5D4E2'
                 }}
               >
                 ⌘K
@@ -183,18 +188,33 @@ export const Header: React.FC<HeaderProps> = ({
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        {onToggleTheme && (
+          <button
+            onClick={() => {
+              triggerHaptic('light');
+              onToggleTheme();
+            }}
+            className="btn-ghost"
+            style={{ width: '34px', height: '34px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D5D4E2' }}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title="Toggle Theme"
+          >
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+        )}
+
         <button
           onClick={() => {
             triggerHaptic('light');
             onOpenVoice();
           }}
           className="btn-ghost"
-          style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: '34px', height: '34px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D5D4E2' }}
           aria-label="Record voice note"
           title="Voice Memo"
         >
-          <Mic size={18} />
+          <Mic size={17} />
         </button>
 
         <button
@@ -202,12 +222,12 @@ export const Header: React.FC<HeaderProps> = ({
             triggerHaptic('light');
             onOpenSearch();
           }}
-          className="btn-ghost"
-          style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          className="btn-ghost mobile-menu-btn"
+          style={{ width: '34px', height: '34px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D5D4E2' }}
           aria-label="Global search"
           title="Search"
         >
-          <Search size={18} />
+          <Search size={17} />
         </button>
 
         <button
@@ -216,11 +236,11 @@ export const Header: React.FC<HeaderProps> = ({
             onOpenSettings();
           }}
           className="btn-ghost"
-          style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: '34px', height: '34px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D5D4E2' }}
           aria-label="Settings"
           title="Settings"
         >
-          <Settings size={18} />
+          <Settings size={17} />
         </button>
       </div>
     </header>

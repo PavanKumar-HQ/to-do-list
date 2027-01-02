@@ -490,24 +490,6 @@ export function AppContent() {
           onSelectScreen={setCurrentScreen}
           onOpenMoreSheet={() => setIsMoreSheetOpen(true)}
         />
-
-        {/* Persistent Floating Quick Add Button - Hidden on Settings & Trash */}
-        {currentScreen !== 'settings' && currentScreen !== 'trash' && (
-          <button
-            onClick={() => {
-              triggerHaptic('medium');
-              openQuickAddWithType('task');
-            }}
-            className="fab-quick-add"
-            aria-label="Create new task"
-            title="Create New Task (+)"
-          >
-            <Plus
-              size={26}
-              strokeWidth={2.5}
-            />
-          </button>
-        )}
       </div>
 
       {/* In-App Reminder Alert System */}
