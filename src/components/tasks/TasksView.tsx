@@ -43,6 +43,7 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
   const [activeTab, setActiveTab] = useState<'today' | 'upcoming' | 'overdue' | 'inbox' | 'all' | 'completed'>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | Priority>('all');
   const [projectFilter, setProjectFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'sortOrder' | 'dueDate' | 'priority' | 'updatedAt'>('sortOrder');
   const [showCancelled, setShowCancelled] = useState(false);
 
@@ -96,6 +97,10 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
 
         if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
         if (projectFilter !== 'all' && t.projectId !== projectFilter) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.trim().toLowerCase();
+          if (!t.title.toLowerCase().includes(q) && !(t.description || '').toLowerCase().includes(q)) return false;
+        }
         return true;
       })
       .sort((a, b) => {
@@ -109,7 +114,7 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
         if (sortBy === 'updatedAt') return b.updatedAt.localeCompare(a.updatedAt);
         return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
       });
-  }, [allTasks, viewMode, activeTab, priorityFilter, projectFilter, sortBy, showCancelled, todayStr]);
+  }, [allTasks, viewMode, activeTab, priorityFilter, projectFilter, searchQuery, sortBy, showCancelled, todayStr]);
 
   const handleToggleComplete = async (task: TaskItem) => {
     const isNowCompleted = task.status !== 'completed';
@@ -296,21 +301,19 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
   }, [filteredTasks, todayStr]);
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: viewMode === 'board' ? '1380px' : '1060px', margin: '0 auto', padding: '18px 18px 80px' }}>
+    <div className="page-shell" style={{ maxWidth: viewMode === 'board' ? '1440px' : '1160px' }}>
       {/* Header & View Switcher */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+      <header className="page-header">
         <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-            Tasks & Execution
-          </h2>
-          <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {allTasks.filter((t) => t.status !== 'completed' && t.status !== 'archived' && t.status !== 'cancelled').length} active tasks
-          </div>
+          <h1 className="page-title">Tasks</h1>
+          <p className="page-subtitle">
+            {allTasks.filter((t) => t.status !== 'completed' && t.status !== 'archived' && t.status !== 'cancelled').length} active tasks across execution views
+          </p>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* View Mode Switcher */}
-          <div style={{ display: 'inline-flex', background: 'var(--bg-subtle)', padding: '3px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+          <div className="segmented-control" role="tablist" aria-label="Task view mode">
             {([
               { id: 'board', label: 'Board', icon: LayoutGrid },
               { id: 'list', label: 'List', icon: List },
@@ -323,21 +326,10 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                 <button
                   key={v.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setViewMode(v.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '5px 10px',
-                    borderRadius: '7px',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontSize: '12.5px',
-                    fontWeight: active ? 600 : 500,
-                    background: active ? 'var(--bg-surface)' : 'transparent',
-                    color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                    boxShadow: active ? 'var(--shadow-sm)' : 'none'
-                  }}
+                  className={`segmented-btn ${active ? 'is-active' : ''}`}
                 >
                   <Icon size={14} />
                   <span>{v.label}</span>
@@ -354,20 +346,20 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
             title="Check due tasks & send reminder notification"
           >
             <Bell size={14} />
-            <span>{isCheckingUpcoming ? 'Checking...' : 'Notify'}</span>
+            <span className="desktop-only-label">{isCheckingUpcoming ? 'Checking...' : 'Notify'}</span>
           </button>
 
           <button type="button" onClick={() => setIsSavingView((p) => !p)} className="btn btn-secondary btn-sm" title="Save current view">
             <Bookmark size={14} />
-            <span>Save View</span>
+            <span className="desktop-only-label">Save View</span>
           </button>
 
-          <button onClick={() => onOpenQuickAdd('task')} className="btn btn-primary btn-sm">
-            <Plus size={15} />
+          <button onClick={() => onOpenQuickAdd('task')} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
+            <Plus size={14} />
             <span>New Task</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Save View Inline Prompt */}
       {isSavingView && (
@@ -432,7 +424,7 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`btn btn-sm ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: '9999px' }}
+                style={{ borderRadius: '9999px', whiteSpace: 'nowrap', flexShrink: 0 }}
               >
                 {tab.label}
               </button>
@@ -445,7 +437,15 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
           </label>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter tasks..."
+            aria-label="Filter tasks by keyword"
+            style={{ width: '165px', fontSize: '12.5px', padding: '5px 10px' }}
+          />
           <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value as any)} aria-label="Filter by priority" style={{ width: 'auto', fontSize: '12.5px' }}>
             <option value="all">All Priorities</option>
             <option value="high">High Priority</option>
@@ -640,17 +640,24 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
 
       {/* VIEW 3: TABLE */}
       {viewMode === 'table' && (
-        <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+        filteredTasks.length === 0 ? (
+          <div className="editorial-panel" style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--text-muted)', fontSize: '13.5px' }}>
+            {allTasks.length === 0
+              ? 'No tasks yet — click New Task to create your first task.'
+              : 'No tasks match the current filters.'}
+          </div>
+        ) : (
+        <div className="data-table-wrap">
+          <table style={{ width: '100%', minWidth: '680px', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-light)', background: 'var(--bg-subtle)', textAlign: 'left' }}>
-                <th style={{ padding: '10px 12px', width: '36px' }} />
+                <th style={{ padding: '10px 12px', width: '38px' }} aria-label="Select task" />
                 <th style={{ padding: '10px 12px' }}>Task</th>
                 <th style={{ padding: '10px 12px' }}>Status</th>
                 <th style={{ padding: '10px 12px' }}>Priority</th>
                 <th style={{ padding: '10px 12px' }}>Project</th>
-                <th style={{ padding: '10px 12px' }}>Due Date</th>
-                <th style={{ padding: '10px 12px', width: '80px' }}>Actions</th>
+                <th style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>Due Date</th>
+                <th style={{ padding: '10px 12px', width: '76px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -718,16 +725,10 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                   </td>
                 </tr>
               ))}
-              {filteredTasks.length === 0 && (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
-                    No tasks match the current filters.
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
+        )
       )}
 
       {/* VIEW 4: TIMELINE */}

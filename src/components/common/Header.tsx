@@ -1,12 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Mic, WifiOff, ShieldAlert, Settings, Sun, Moon, Menu } from 'lucide-react';
+import {
+  Search,
+  Mic,
+  WifiOff,
+  Settings,
+  Sun,
+  Moon,
+  Menu,
+  Plus,
+  ChevronRight,
+  ShieldAlert
+} from 'lucide-react';
 import { db } from '../../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { triggerHaptic } from '../../utils/haptics';
+import { getScreenMeta } from '../../config/navigation';
 
 interface HeaderProps {
   currentScreen: string;
   onOpenSearch: () => void;
+  onOpenQuickAdd?: () => void;
   onOpenVoice: () => void;
   onOpenSettings: () => void;
   onOpenMenu?: () => void;
@@ -15,39 +28,13 @@ interface HeaderProps {
 }
 
 export function getScreenTitle(currentScreen: string): string {
-  switch (currentScreen) {
-    case 'home': return 'Today';
-    case 'tasks': return 'Tasks';
-    case 'projects': return 'Projects';
-    case 'inbox': return 'Universal Inbox';
-    case 'loops': return 'Follow-ups & Loops';
-    case 'reviews': return 'Reviews & Analytics';
-    case 'reminders': return 'Reminders';
-    case 'memory': return 'Memory Vault';
-    case 'graph': return 'Knowledge Graph';
-    case 'assistant': return 'Local Recall & AI';
-    case 'notes': return 'Notes & Ideas';
-    case 'money': return 'Money & Warranties';
-    case 'calendar': return 'Calendar';
-    case 'journal': return 'Daily Journal';
-    case 'people': return 'People';
-    case 'family': return 'Family Care';
-    case 'documents': return 'Documents Archive';
-    case 'lists': return 'Lists & Checklists';
-    case 'goals': return 'Habits & Goals';
-    case 'habits': return 'Habit Tracker';
-    case 'daily': return 'Daily Planner';
-    case 'study': return 'Study Planner';
-    case 'vault': return 'Vault';
-    case 'settings': return 'Settings';
-    case 'trash': return 'Trash';
-    default: return 'Cadence';
-  }
+  return getScreenMeta(currentScreen).title;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentScreen,
   onOpenSearch,
+  onOpenQuickAdd,
   onOpenVoice,
   onOpenSettings,
   onOpenMenu,
@@ -69,7 +56,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   const settings = useLiveQuery(() => db.settings.get('current_settings'));
 
-  // Calculate if backup is stale
   const isBackupStale = React.useMemo(() => {
     if (!settings) return false;
     if ((settings.changesSinceBackup || 0) >= 15) return true;
@@ -79,16 +65,14 @@ export const Header: React.FC<HeaderProps> = ({
     return daysSince >= (settings.backupReminderDays || 3);
   }, [settings]);
 
-  const titleText = getScreenTitle(currentScreen);
+  const meta = getScreenMeta(currentScreen);
 
   return (
     <header
       className="app-header"
       style={{
         height: 'calc(var(--header-height) + env(safe-area-inset-top, 0px))',
-        background: 'var(--glass-surface)',
-        backdropFilter: 'var(--glass-blur)',
-        WebkitBackdropFilter: 'var(--glass-blur)',
+        background: 'var(--bg-surface)',
         borderBottom: '1px solid var(--border-subtle)',
         position: 'sticky',
         top: 0,
@@ -96,16 +80,15 @@ export const Header: React.FC<HeaderProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 16px',
+        padding: '0 20px',
         paddingTop: 'env(safe-area-inset-top, 0px)',
         paddingLeft: 'max(16px, env(safe-area-inset-left, 16px))',
         paddingRight: 'max(16px, env(safe-area-inset-right, 16px))',
-        boxShadow: 'var(--glass-highlight), var(--shadow-sm)',
         userSelect: 'none',
         WebkitTapHighlightColor: 'transparent'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
         {onOpenMenu && (
           <button
             onClick={() => {
@@ -121,106 +104,184 @@ export const Header: React.FC<HeaderProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               color: 'var(--text-primary)',
-              padding: 0
+              padding: 0,
+              flexShrink: 0
             }}
             aria-label="Open navigation menu"
             title="Menu"
           >
-            <Menu size={20} />
+            <Menu size={19} />
           </button>
         )}
-        {titleText && currentScreen !== 'home' ? (
-          <h1 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
-            {titleText}
-          </h1>
-        ) : null}
 
-        {currentScreen === 'home' && (
-          <>
-            <h1 className="mobile-only-title" style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
-              {titleText}
-            </h1>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                onOpenSearch();
-              }}
-              className="desktop-search-pill"
-              aria-label="Search anything"
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <Search size={15} color="var(--text-muted)" />
-                <span>Search anything...</span>
-              </span>
-              <kbd
-                style={{
-                  fontSize: '11px',
-                  fontFamily: 'inherit',
-                  fontWeight: 600,
-                  padding: '2px 6px',
-                  borderRadius: '6px',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-tertiary)'
-                }}
-              >
-                ⌘K
-              </kbd>
-            </button>
-          </>
-        )}
+        <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, fontSize: '13px' }}>
+          <span style={{ color: 'var(--text-muted)', fontWeight: 500, whiteSpace: 'nowrap' }}>
+            {meta.group}
+          </span>
+          <ChevronRight size={13} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
+          <span
+            style={{
+              color: 'var(--text-primary)',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              letterSpacing: '-0.01em'
+            }}
+          >
+            {meta.title}
+          </span>
+        </nav>
 
         {!isOnline && (
           <span
             className="badge badge-warning"
-            title="Application is working fully offline. All data is saved safely in IndexedDB."
-            style={{ fontSize: '11px', padding: '2px 6px' }}
+            title="Working offline — all data is saved locally in IndexedDB."
+            style={{ fontSize: '11px', padding: '2px 7px', flexShrink: 0 }}
           >
-            <WifiOff size={12} />
+            <WifiOff size={11} />
             Offline
           </span>
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+        {isBackupStale && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              onOpenSettings();
+            }}
+            title="Backup recommended — click to open Data & Backup settings"
+            aria-label="Backup recommended"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 9px',
+              borderRadius: '9999px',
+              fontSize: '11.5px',
+              fontWeight: 600,
+              background: 'var(--warning-light)',
+              color: 'var(--warning)',
+              border: '1px solid var(--warning-border)',
+              cursor: 'pointer'
+            }}
+          >
+            <ShieldAlert size={12} />
+            <span className="desktop-only-label">Backup due</span>
+          </button>
+        )}
+
+        {onOpenQuickAdd && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              onOpenQuickAdd();
+            }}
+            className="btn-ghost mobile-only-action"
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--accent)'
+            }}
+            aria-label="Quick capture"
+            title="Quick Capture (C)"
+          >
+            <Plus size={18} />
+          </button>
+        )}
+
         <button
+          type="button"
           onClick={() => {
             triggerHaptic('light');
             onOpenVoice();
           }}
           className="btn-ghost"
-          style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
           aria-label="Record voice note"
           title="Voice Memo"
         >
-          <Mic size={18} />
+          <Mic size={16} />
         </button>
 
         <button
+          type="button"
           onClick={() => {
             triggerHaptic('light');
             onOpenSearch();
           }}
-          className="btn-ghost"
-          style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          aria-label="Global search"
-          title="Search"
+          className="btn-ghost mobile-only-action"
+          style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+          aria-label="Command palette"
+          title="Search & Commands (⌘K)"
         >
-          <Search size={18} />
+          <Search size={16} />
         </button>
 
+        {onToggleTheme && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              onToggleTheme();
+            }}
+            className="btn-ghost"
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+        )}
+
         <button
+          type="button"
           onClick={() => {
             triggerHaptic('light');
             onOpenSettings();
           }}
           className="btn-ghost"
-          style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
           aria-label="Settings"
           title="Settings"
         >
-          <Settings size={18} />
+          <Settings size={16} />
         </button>
       </div>
     </header>
