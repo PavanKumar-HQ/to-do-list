@@ -64,7 +64,7 @@ export const MissedRemindersBanner: React.FC<MissedRemindersBannerProps> = ({
     <div
       style={{
         background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--border-subtle)',
         borderLeft: '4px solid var(--warning)',
         borderRadius: '8px',
         padding: '0.875rem 1rem',

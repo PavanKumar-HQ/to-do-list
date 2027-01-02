@@ -192,6 +192,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 const blockerCount = task.blockedByTaskIds?.length || 0;
                 const doneSubtasks = task.subtasks.filter((s) => s.completed).length;
 
+                const priorityColor =
+                  task.priority === 'high' ? '#EF4444' : task.priority === 'low' ? '#10B981' : '#7865D7';
                 return (
                   <div
                     key={task.id}
@@ -208,8 +210,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       handleDropOnColumn(col.id, idx);
                     }}
                     style={{
-                      background: 'var(--bg-surface)',
+                      background: `color-mix(in srgb, ${priorityColor} 6%, var(--bg-surface))`,
                       border: selectedIds.has(task.id) ? '1.5px solid var(--accent)' : '1px solid var(--border-light)',
+                      borderLeft: `3.5px solid ${priorityColor}`,
                       borderRadius: '10px',
                       padding: '10px 11px',
                       cursor: 'grab',
@@ -250,11 +253,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
                     {/* Metadata badges */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', alignItems: 'center' }}>
-                      {task.priority === 'high' && (
-                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '1px 6px', borderRadius: '6px', background: 'var(--danger-light)', color: 'var(--danger)' }}>
-                          High
-                        </span>
-                      )}
+                      <span
+                        style={{
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          padding: '1px 7px',
+                          borderRadius: '9999px',
+                          background: task.priority === 'high' ? 'var(--danger-light)' : task.priority === 'low' ? 'var(--success-light)' : 'var(--accent-light)',
+                          color: task.priority === 'high' ? 'var(--danger)' : task.priority === 'low' ? 'var(--success)' : 'var(--accent)'
+                        }}
+                      >
+                        {task.priority === 'high' ? 'High' : task.priority === 'low' ? 'Low' : 'Medium'}
+                      </span>
                       {project && (
                         <span style={{ fontSize: '10.5px', fontWeight: 600, padding: '1px 6px', borderRadius: '6px', background: 'var(--info-light)', color: 'var(--info)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                           <FolderKanban size={10} /> {project.title}

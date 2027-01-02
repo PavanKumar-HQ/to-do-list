@@ -1537,7 +1537,7 @@ button:disabled {
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1359px) {
   .kpi-sparkline {
     display: none;
   }

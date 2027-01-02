@@ -34,7 +34,7 @@ import { LifeReviewModal } from '../loops/LifeReviewModal';
 import { FutureMessageModal } from '../loops/FutureMessageModal';
 import { LifeLoadExplanationModal } from './LifeLoadExplanationModal';
 import { MissedRemindersBanner } from '../reminders/MissedRemindersBanner';
-import { checkMissedReminders } from '../../services/notificationService';
+import { checkMissedReminders, refreshNextReminderTimer } from '../../services/notificationService';
 import { eventBus } from '../../services/eventBus';
 import type {
   AttentionItem,
@@ -129,6 +129,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
     });
     const unsubMutated = eventBus.subscribe('REMINDER_MUTATED', () => {
       checkMissedReminders().then(setMissedReminders);
+      refreshNextReminderTimer();
       refreshAttention();
     });
     const unsubTask = eventBus.subscribe('TASK_MUTATED', () => refreshAttention());
@@ -421,8 +422,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             {[
               { label: 'Task', icon: CheckSquare, action: () => onOpenQuickAdd('task') },
               { label: 'Note', icon: FileText, action: () => onOpenQuickAdd('note') },
-              { label: 'Project', icon: FolderKanban, action: () => onNavigateTo('projects') },
-              { label: 'Idea', icon: Lightbulb, action: () => onOpenQuickAdd('idea') }
+              { label: 'Reminder', icon: Clock, action: () => onOpenQuickAdd('reminder') },
+              { label: 'Project', icon: FolderKanban, action: () => onNavigateTo('projects') }
             ].map((tile) => {
               const Icon = tile.icon;
               return (
@@ -493,7 +494,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             </div>
             <div>
               <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>{todayTasks.length}</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px' }}>Tasks Today</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px', whiteSpace: 'nowrap' }}>Tasks Today</div>
             </div>
           </div>
           <MiniSparkline color="var(--accent)" points="2,22 18,18 32,20 46,10 58,14 70,6" />
@@ -521,7 +522,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             </div>
             <div>
               <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>{activeProjects.length}</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px' }}>Active Projects</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px', whiteSpace: 'nowrap' }}>Active Projects</div>
             </div>
           </div>
           <MiniSparkline color="var(--success)" points="2,24 16,20 30,17 44,19 58,11 70,8" />
@@ -549,7 +550,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             </div>
             <div>
               <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>{openLoopsList.length}</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px' }}>Open Loops</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px', whiteSpace: 'nowrap' }}>Open Loops</div>
             </div>
           </div>
           <MiniSparkline color="var(--warning)" points="2,20 18,22 34,15 48,17 60,11 70,13" />
@@ -577,7 +578,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             </div>
             <div>
               <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>{memoriesCount + notesCount}</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px' }}>Knowledge Notes</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500, marginTop: '2px', whiteSpace: 'nowrap' }}>Knowledge Notes</div>
             </div>
           </div>
           <MiniSparkline color="var(--info)" points="2,24 18,19 32,16 46,12 60,9 70,5" />
@@ -606,18 +607,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               <button
                 type="button"
                 onClick={() => onNavigateTo('tasks')}
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  padding: '3px 9px',
-                  borderRadius: '9999px',
-                  background: 'var(--accent-light)',
-                  color: 'var(--accent)',
-                  border: 'none',
-                  cursor: 'pointer'
-                }}
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '11.5px', padding: '4px 10px' }}
               >
-                Kanban
+                Open Board
               </button>
             </div>
 
@@ -675,13 +668,20 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
                   {colTasks.map((task) => {
                     const proj = task.projectId ? projectMap.get(task.projectId) : undefined;
+                    const priorityTone =
+                      task.priority === 'high'
+                        ? { border: '#EF4444', bg: 'rgba(239, 68, 68, 0.14)', text: '#F87171', label: 'High' }
+                        : task.priority === 'low'
+                        ? { border: '#10B981', bg: 'rgba(16, 185, 129, 0.14)', text: '#34D399', label: 'Low' }
+                        : { border: '#7865D7', bg: 'rgba(120, 101, 215, 0.16)', text: '#A496EE', label: 'Med' };
                     return (
                       <div
                         key={task.id}
                         onClick={() => setSelectedDetail({ type: 'task', data: task })}
                         style={{
-                          background: 'var(--bg-surface)',
+                          background: `color-mix(in srgb, ${priorityTone.border} 6%, var(--bg-surface))`,
                           border: '1px solid var(--border-subtle)',
+                          borderLeft: `3px solid ${priorityTone.border}`,
                           borderRadius: '9px',
                           padding: '9px 10px',
                           cursor: 'pointer',
@@ -701,14 +701,19 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
                             <AlertCircle size={13} color="var(--danger)" style={{ flexShrink: 0 }} />
                           ) : null}
                         </div>
-                        {(proj || task.dueDate) && (
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--accent)', fontWeight: 500 }}>
-                              {proj ? proj.title : ''}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '5px', flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
+                            <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '9999px', background: priorityTone.bg, color: priorityTone.text }}>
+                              {priorityTone.label}
                             </span>
-                            {task.dueDate && <span style={{ flexShrink: 0 }}>{formatDisplayDate(task.dueDate)}</span>}
+                            {proj && (
+                              <span style={{ fontSize: '10.5px', fontWeight: 600, padding: '1px 6px', borderRadius: '9999px', background: 'var(--accent-light)', color: 'var(--accent)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '80px' }}>
+                                {proj.title}
+                              </span>
+                            )}
                           </div>
-                        )}
+                          {task.dueDate && <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', flexShrink: 0 }}>{formatDisplayDate(task.dueDate)}</span>}
+                        </div>
                       </div>
                     );
                   })}
@@ -735,16 +740,13 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
                         setAddingInCol(col.id);
                         setInlineTaskTitle('');
                       }}
+                      className="btn btn-secondary btn-sm"
                       style={{
                         marginTop: 'auto',
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--text-muted)',
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        padding: '4px',
-                        cursor: 'pointer',
-                        textAlign: 'center'
+                        width: '100%',
+                        fontSize: '11.5px',
+                        padding: '5px 8px',
+                        justifyContent: 'center'
                       }}
                     >
                       + Add Task
@@ -782,8 +784,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
                 </div>
               </div>
             </div>
-            <button type="button" onClick={() => onNavigateTo('assistant')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '4px 7px' }}>
-              Expand →
+            <button type="button" onClick={() => onNavigateTo('assistant')} className="btn btn-secondary btn-sm" style={{ fontSize: '11.5px', padding: '4px 9px' }}>
+              Expand
             </button>
           </div>
 
@@ -868,8 +870,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               <Network size={15} color="var(--accent)" />
               <span>Knowledge Graph</span>
             </div>
-            <button type="button" onClick={() => onNavigateTo('graph')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px', color: 'var(--accent)' }}>
-              View Full Graph →
+            <button type="button" onClick={() => onNavigateTo('graph')} className="btn btn-secondary btn-sm" style={{ fontSize: '11px', padding: '3px 9px' }}>
+              Open Graph
             </button>
           </div>
           <div
@@ -917,8 +919,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               <Clock size={15} color="var(--accent)" />
               <span>Today&apos;s Timeline</span>
             </div>
-            <button type="button" onClick={() => onNavigateTo('calendar')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px', color: 'var(--accent)' }}>
-              View Calendar →
+            <button type="button" onClick={() => onNavigateTo('calendar')} className="btn btn-secondary btn-sm" style={{ fontSize: '11px', padding: '3px 9px' }}>
+              Calendar
             </button>
           </div>
           {todayTimelineItems.length === 0 ? (
@@ -960,8 +962,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               <RefreshCw size={15} color="var(--warning)" />
               <span>Open Loops</span>
             </div>
-            <button type="button" onClick={() => onNavigateTo('loops')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px', color: 'var(--accent)' }}>
-              View All →
+            <button type="button" onClick={() => onNavigateTo('loops')} className="btn btn-secondary btn-sm" style={{ fontSize: '11px', padding: '3px 9px' }}>
+              View All
             </button>
           </div>
           {openLoopsList.length === 0 ? (
@@ -1003,8 +1005,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               <FolderKanban size={15} color="var(--accent)" />
               <span>{featuredProject ? `Project — ${featuredProject.title}` : 'Project Overview'}</span>
             </div>
-            <button type="button" onClick={() => onNavigateTo('projects')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px', color: 'var(--accent)' }}>
-              View Project →
+            <button type="button" onClick={() => onNavigateTo('projects')} className="btn btn-secondary btn-sm" style={{ fontSize: '11px', padding: '3px 9px' }}>
+              View Project
             </button>
           </div>
           {!featuredProject ? (
