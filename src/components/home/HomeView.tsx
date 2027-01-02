@@ -678,6 +678,64 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
         {/* Supporting Context Rail */}
         <aside className="home-rail">
+          {/* 7-Day Visual Completion Chart */}
+          <section className="editorial-panel" style={{ padding: '14px' }}>
+            {(() => {
+              const days = Array.from({ length: 7 }, (_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() - (6 - i));
+                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const count = allTasks.filter((t) => t.status === 'completed' && (t.completedAt || '').startsWith(iso)).length;
+                return {
+                  iso,
+                  label: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
+                  count,
+                  isToday: i === 6
+                };
+              });
+              const maxCount = Math.max(1, ...days.map((d) => d.count));
+              const completedToday = allTasks.filter((t) => t.status === 'completed' && (t.completedAt || '').startsWith(todayStr)).length;
+              const totalToday = completedToday + todayTasks.length;
+              const pctToday = totalToday > 0 ? Math.round((completedToday / totalToday) * 100) : 0;
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 650, color: 'var(--text-primary)' }}>7-Day Output</span>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
+                      {completedToday}/{totalToday} today
+                    </span>
+                  </div>
+                  <div style={{ height: '5px', borderRadius: '9999px', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                    <div style={{ width: `${pctToday}%`, height: '100%', background: 'var(--accent)', borderRadius: '9999px', transition: 'width 0.2s ease' }} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px', alignItems: 'end', height: '58px', paddingTop: '6px' }}>
+                    {days.map((d) => {
+                      const barPct = d.count === 0 ? 10 : Math.round((d.count / maxCount) * 100);
+                      return (
+                        <div key={d.iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
+                          <div
+                            title={`${d.count} completed`}
+                            style={{
+                              width: '100%',
+                              maxWidth: '18px',
+                              height: `${barPct}%`,
+                              minHeight: '4px',
+                              borderRadius: '4px',
+                              background: d.isToday ? 'var(--accent)' : d.count > 0 ? 'var(--success)' : 'var(--border-light)'
+                            }}
+                          />
+                          <span style={{ fontSize: '10px', fontWeight: d.isToday ? 700 : 500, color: d.isToday ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                            {d.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </section>
+
           <MomentumCard todayStr={todayStr} onNavigateTo={onNavigateTo} />
 
           {/* Open Loops */}
