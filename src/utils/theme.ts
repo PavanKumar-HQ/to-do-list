@@ -71,5 +71,5 @@ export function applyReducedMotionToDocument(reduced?: boolean): void {
 
 export function applySidebarWidthToDocument(collapsed?: boolean): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.style.setProperty('--sidebar-width', collapsed ? '72px' : '244px');
+  document.documentElement.style.setProperty('--sidebar-width', collapsed ? '64px' : '236px');
 }

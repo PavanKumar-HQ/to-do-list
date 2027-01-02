@@ -55,10 +55,16 @@ export const InAppReminderAlert: React.FC = () => {
         const todayStr = getTodayDateString();
         const currentHM = now.toTimeString().slice(0, 5);
 
+        const nowMs = now.getTime();
         const dueReminder = await db.reminders
           .where('date')
           .equals(todayStr)
-          .filter(r => !r.deletedAt && (r.status === 'active' || r.status === 'snoozed') && !!r.time && r.time <= currentHM)
+          .filter(r => {
+            if (r.deletedAt) return false;
+            if (r.status !== 'active' && r.status !== 'snoozed') return false;
+            if (r.snoozedUntil && new Date(r.snoozedUntil).getTime() > nowMs) return false;
+            return !!r.time && r.time <= currentHM;
+          })
           .first();
 
         if (dueReminder) {
@@ -73,7 +79,7 @@ export const InAppReminderAlert: React.FC = () => {
         }
 
         const dueTask = await db.tasks
-          .filter(t => !t.deletedAt && t.status !== 'completed' && t.status !== 'archived' && t.dueDate === todayStr && (!t.dueTime || t.dueTime <= currentHM))
+          .filter(t => !t.deletedAt && t.status !== 'completed' && t.status !== 'cancelled' && t.status !== 'archived' && t.dueDate === todayStr && !!t.dueTime && t.dueTime <= currentHM)
           .first();
 
         if (dueTask) {

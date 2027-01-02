@@ -248,7 +248,7 @@ export async function refreshNextReminderTimer() {
 
   // 2. Query active tasks scheduled for today or in the future
   const activeTasks = await db.tasks
-    .filter(t => !t.deletedAt && t.status !== 'completed' && t.status !== 'archived' && !!t.dueDate && t.dueDate >= todayStr)
+    .filter(t => !t.deletedAt && t.status !== 'completed' && t.status !== 'cancelled' && t.status !== 'archived' && !!t.dueDate && t.dueDate >= todayStr)
     .toArray();
 
   let earliestTime: number | null = null;
