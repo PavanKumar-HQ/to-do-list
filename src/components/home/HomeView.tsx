@@ -422,6 +422,52 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             )}
           </form>
 
+          {/* Visual Execution Pipeline Bar */}
+          {(() => {
+            const todoC = allTasks.filter((t) => t.status === 'todo' || t.status === 'inbox').length;
+            const progC = allTasks.filter((t) => t.status === 'in_progress').length;
+            const blockC = allTasks.filter((t) => t.status === 'blocked' || t.status === 'waiting').length;
+            const doneC = allTasks.filter((t) => t.status === 'completed').length;
+            const totalC = Math.max(1, todoC + progC + blockC + doneC);
+            const segs = [
+              { label: 'Next Up', count: todoC, color: '#D97706' },
+              { label: 'In Progress', count: progC, color: '#3B82F6' },
+              { label: 'Blocked', count: blockC, color: '#EF4444' },
+              { label: 'Done', count: doneC, color: '#10B981' }
+            ];
+            return (
+              <button
+                type="button"
+                onClick={() => onNavigateTo('tasks')}
+                className="editorial-panel"
+                style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer', width: '100%' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 650, color: 'var(--text-primary)' }}>Execution Pipeline</span>
+                  <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                    {todoC + progC + blockC + doneC} total tasks
+                  </span>
+                </div>
+                <div style={{ display: 'flex', height: '8px', borderRadius: '9999px', overflow: 'hidden', background: 'var(--bg-subtle)', gap: '2px', marginBottom: '8px' }}>
+                  {segs.map((s) =>
+                    s.count > 0 ? (
+                      <div key={s.label} style={{ width: `${(s.count / totalC) * 100}%`, background: s.color, height: '100%' }} />
+                    ) : null
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  {segs.map((s) => (
+                    <span key={s.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: s.color }} />
+                      <span>{s.label}</span>
+                      <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{s.count}</strong>
+                    </span>
+                  ))}
+                </div>
+              </button>
+            );
+          })()}
+
           {/* Needs Attention */}
           {attentionData.attentionItems.length > 0 && (
             <section>
@@ -627,7 +673,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             </div>
           </section>
 
-          {/* Active Projects */}
+          {/* Visual Project Progress Cards */}
           <section>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
@@ -637,42 +683,53 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
                 Projects
               </button>
             </div>
-            <div className="editorial-panel" style={{ padding: 0, overflow: 'hidden' }}>
-              {activeProjects.length === 0 ? (
-                <div style={{ padding: '16px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                  No active projects yet.
-                </div>
-              ) : (
-                activeProjects.map((p, idx) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onNavigateTo('projects')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      width: '100%',
-                      padding: '11px 14px',
-                      background: 'transparent',
-                      border: 'none',
-                      borderBottom: idx < activeProjects.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      gap: '10px'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                      <FolderKanban size={15} color={p.color || 'var(--accent)'} style={{ flexShrink: 0 }} />
-                      <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.title}
-                      </span>
-                    </div>
-                    <ChevronRight size={14} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
-                  </button>
-                ))
-              )}
-            </div>
+            {activeProjects.length === 0 ? (
+              <div className="editorial-panel" style={{ padding: '16px', fontSize: '13px', color: 'var(--text-muted)' }}>
+                No active projects yet.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                {activeProjects.map((p) => {
+                  const pTasks = allTasks.filter((t) => t.projectId === p.id);
+                  const pDone = pTasks.filter((t) => t.status === 'completed').length;
+                  const pPct = pTasks.length > 0 ? Math.round((pDone / pTasks.length) * 100) : 0;
+                  const pColor = p.color || 'var(--accent)';
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => onNavigateTo('projects')}
+                      className="editorial-panel"
+                      style={{
+                        padding: '12px 14px',
+                        borderLeft: `3px solid ${pColor}`,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '13.5px', fontWeight: 650, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {p.title}
+                        </span>
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: pColor, fontVariantNumeric: 'tabular-nums' }}>
+                          {pPct}%
+                        </span>
+                      </div>
+                      <div style={{ height: '5px', borderRadius: '9999px', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                        <div style={{ width: `${pPct}%`, height: '100%', background: pColor, borderRadius: '9999px' }} />
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{pDone}/{pTasks.length} tasks</span>
+                        {p.targetDate && <span>{formatDisplayDate(p.targetDate)}</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
 
