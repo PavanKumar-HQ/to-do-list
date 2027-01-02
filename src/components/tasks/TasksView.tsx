@@ -554,10 +554,25 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                       <button
                         type="button"
                         onClick={() => handleToggleComplete(task)}
-                        style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: task.status === 'completed' ? 'var(--success)' : 'var(--text-muted)', display: 'flex' }}
+                        style={{
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '50%',
+                          border: task.status === 'completed'
+                            ? '2px solid var(--success)'
+                            : `2px solid ${task.priority === 'high' ? '#EF4444' : task.priority === 'medium' ? '#F59E0B' : '#3B82F6'}`,
+                          background: task.status === 'completed' ? 'var(--success)' : 'transparent',
+                          color: '#ffffff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                          padding: 0
+                        }}
                         aria-label={`Complete ${task.title}`}
                       >
-                        <CheckCircle size={19} />
+                        {task.status === 'completed' && <CheckCircle size={12} />}
                       </button>
 
                       <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setInspectedTaskId(task.id)}>
@@ -730,9 +745,83 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
         </div>
       )}
 
-      {/* VIEW 4: TIMELINE */}
+      {/* VIEW 4: TIMELINE (14-Day Horizontal Gantt + Grouped Windows) */}
       {viewMode === 'timeline' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {/* Horizontal 14-Day Gantt Strip */}
+          {(() => {
+            const base = new Date(todayStr + 'T00:00:00');
+            const days = Array.from({ length: 14 }, (_, idx) => {
+              const d = new Date(base);
+              d.setDate(base.getDate() + idx - 2);
+              const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              return {
+                iso,
+                label: `${d.toLocaleDateString('en-US', { weekday: 'narrow' })} ${d.getDate()}`,
+                isToday: iso === todayStr
+              };
+            });
+            const scheduledTasks = filteredTasks.filter((t) => t.scheduledDate || t.dueDate);
+            const barColors = ['#3B82F6', '#0EA5E9', '#7865D7', '#EC4899', '#10B981'];
+            return (
+              <div className="card" style={{ padding: '14px 16px', overflowX: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0 }}>Gantt Schedule (14 Days)</h3>
+                  <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{scheduledTasks.length} scheduled</span>
+                </div>
+                <div style={{ minWidth: '720px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '6px', marginBottom: '8px' }}>
+                    {days.map((d) => (
+                      <div key={d.iso} style={{ textAlign: 'center', fontSize: '11px', fontWeight: d.isToday ? 700 : 500, color: d.isToday ? 'var(--danger)' : 'var(--text-muted)' }}>
+                        {d.label}
+                      </div>
+                    ))}
+                  </div>
+                  {scheduledTasks.length === 0 ? (
+                    <div style={{ padding: '16px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                      Add due or scheduled dates to tasks to visualize them on the Gantt timeline.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {scheduledTasks.slice(0, 10).map((task, idx) => {
+                        const targetDate = task.scheduledDate || task.dueDate!;
+                        const colIdx = Math.max(0, Math.min(13, days.findIndex((d) => d.iso >= targetDate)));
+                        const spanCols = task.estimatedMinutes && task.estimatedMinutes >= 120 ? 3 : 2;
+                        const barColor = barColors[idx % barColors.length];
+                        return (
+                          <div key={task.id} style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', alignItems: 'center', height: '28px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setInspectedTaskId(task.id)}
+                              style={{
+                                gridColumn: `${colIdx + 1} / span ${Math.min(spanCols, 14 - colIdx)}`,
+                                background: barColor,
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: '9999px',
+                                padding: '4px 10px',
+                                fontSize: '11.5px',
+                                fontWeight: 600,
+                                textAlign: 'left',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                cursor: 'pointer'
+                              }}
+                              title={`${task.title} (${targetDate})`}
+                            >
+                              {task.title}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {timelineGroups.map((grp) => (
             <div key={grp.key} className="card" style={{ padding: '14px 16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>

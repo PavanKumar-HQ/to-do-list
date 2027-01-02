@@ -213,6 +213,58 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({ onNavigateTo }) => {
         </div>
       </div>
 
+      {/* Week at a Glance Node Timeline + Period Highlight */}
+      <div className="card" style={{ padding: '16px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+          Week at a glance
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '6px', position: 'relative' }}>
+          {Array.from({ length: 7 }, (_, i) => {
+            const d = new Date();
+            d.setDate(d.getDate() - (6 - i));
+            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+            const dayCompleted = tasks.filter((t) => t.status === 'completed' && (t.completedAt || '').startsWith(iso)).length;
+            const isToday = i === 6;
+            return (
+              <div key={iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', textAlign: 'center' }}>
+                <div
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: dayCompleted > 0 ? 'var(--accent-light)' : 'var(--bg-subtle)',
+                    border: isToday ? '2px solid var(--accent)' : '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    color: dayCompleted > 0 || isToday ? 'var(--accent)' : 'var(--text-muted)'
+                  }}
+                >
+                  {dayName}
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  {dayCompleted} done
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
+          <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
+            Period Highlight
+          </div>
+          <div style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: 1.45 }}>
+            {metrics.completedInWindow.length > 0 || metrics.recentMemories.length > 0
+              ? `Completed ${metrics.completedInWindow.length} task${metrics.completedInWindow.length === 1 ? '' : 's'}, closed ${metrics.closedLoopsInWindow.length} loop${metrics.closedLoopsInWindow.length === 1 ? '' : 's'}, and updated ${metrics.recentMemories.length} memor${metrics.recentMemories.length === 1 ? 'y' : 'ies'} in the last ${windowDays} day${windowDays === 1 ? '' : 's'}.`
+              : 'Complete tasks, close open loops, or capture memories to build your period highlight.'}
+          </div>
+        </div>
+      </div>
+
       {/* Log Review Form */}
       <form onSubmit={handleSaveReview} className="card" style={{ padding: '16px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>

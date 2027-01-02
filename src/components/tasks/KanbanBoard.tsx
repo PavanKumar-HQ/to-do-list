@@ -251,6 +251,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       </button>
                     </div>
 
+                    {task.description && (
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {task.description}
+                      </div>
+                    )}
+
                     {/* Metadata badges */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', alignItems: 'center' }}>
                       <span
@@ -305,7 +311,26 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       )}
                     </div>
 
-                    {/* Keyboard-accessible column move controls */}
+                    {/* Quick Complete / Reopen Button + Keyboard column move controls */}
+                    <button
+                      type="button"
+                      onClick={() => onMoveStatus(task, col.id === 'completed' ? 'todo' : 'completed')}
+                      style={{
+                        width: '100%',
+                        padding: '6px 10px',
+                        borderRadius: '7px',
+                        border: '1px solid color-mix(in srgb, var(--accent) 22%, transparent)',
+                        background: col.id === 'completed' ? 'var(--bg-subtle)' : 'var(--accent-light)',
+                        color: col.id === 'completed' ? 'var(--text-secondary)' : 'var(--accent)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        textAlign: 'center'
+                      }}
+                    >
+                      {col.id === 'completed' ? 'Reopen' : 'Mark as done'}
+                    </button>
+
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '4px', borderTop: '1px solid var(--border-subtle)' }}>
                       <button
                         type="button"

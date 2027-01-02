@@ -388,15 +388,61 @@ export const MemoryView: React.FC = () => {
         {/* Main Workspace */}
         <div className="card" style={{ padding: '18px', minHeight: '480px' }}>
           {!selectedMemory ? (
-            <div className="empty-state" style={{ padding: '64px 20px', textAlign: 'center' }}>
-              <Brain size={36} style={{ color: 'var(--accent)', margin: '0 auto 10px' }} />
-              <div style={{ fontSize: '16px', fontWeight: 700 }}>Select or capture a memory</div>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: '420px', margin: '6px auto 16px' }}>
-                Store principles, decisions, research, procedures, and lessons with explicit locking, version history, and [[wikilinks]].
+            <div style={{ padding: '24px 12px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div style={{ textAlign: 'center', maxWidth: '460px', margin: '0 auto' }}>
+                <Brain size={32} style={{ color: 'var(--accent)', margin: '0 auto 8px' }} />
+                <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Select a memory or start from a template
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  Capture principles, decisions, research, and lessons with locking, version history, and linked recall.
+                </div>
               </div>
-              <button type="button" onClick={() => handleCreateMemory()} className="btn btn-primary">
-                Capture New Memory
-              </button>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' }}>
+                {MEMORY_TEMPLATES.map((tpl, idx) => {
+                  const tones = [
+                    { bg: 'color-mix(in srgb, var(--success-light) 70%, var(--bg-surface))', accent: 'var(--success)' },
+                    { bg: 'color-mix(in srgb, var(--accent) 14%, var(--bg-surface))', accent: 'var(--accent)' },
+                    { bg: 'color-mix(in srgb, var(--warning-light) 75%, var(--bg-surface))', accent: 'var(--warning)' },
+                    { bg: 'color-mix(in srgb, var(--info-light) 75%, var(--bg-surface))', accent: 'var(--info)' },
+                    { bg: 'color-mix(in srgb, var(--danger-light) 65%, var(--bg-surface))', accent: 'var(--danger)' },
+                    { bg: 'color-mix(in srgb, var(--accent) 10%, var(--bg-surface))', accent: 'var(--accent)' }
+                  ];
+                  const tone = tones[idx % tones.length];
+                  return (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => handleCreateMemory(tpl)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        minHeight: '88px',
+                        padding: '12px 14px',
+                        borderRadius: '12px',
+                        background: tone.bg,
+                        border: '1px solid var(--border-subtle)',
+                        cursor: 'pointer',
+                        textAlign: 'left'
+                      }}
+                    >
+                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{tpl.label}</span>
+                      <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', background: 'var(--bg-surface)', color: tone.accent }}>
+                        # {MEMORY_CATEGORY_META[tpl.category].label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ textAlign: 'center' }}>
+                <button type="button" onClick={() => handleCreateMemory()} className="btn btn-primary btn-sm">
+                  + Blank Memory
+                </button>
+              </div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
