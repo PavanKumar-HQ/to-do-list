@@ -41,6 +41,11 @@ import type {
   ConversationLogItem,
   HabitItem,
   StudySubjectItem,
+  ProjectItem,
+  SavedViewItem,
+  TimeLogItem,
+  MemoryItem,
+  MemoryVersionItem,
   AppSettings,
   AuditHistoryEntry,
   EntityType
@@ -88,6 +93,11 @@ export class PersonalLifeDatabase extends Dexie {
   conversationLogs!: EntityTable<ConversationLogItem, 'id'>;
   habits!: EntityTable<HabitItem, 'id'>;
   studySubjects!: EntityTable<StudySubjectItem, 'id'>;
+  projects!: EntityTable<ProjectItem, 'id'>;
+  savedViews!: EntityTable<SavedViewItem, 'id'>;
+  timeLogs!: EntityTable<TimeLogItem, 'id'>;
+  memories!: EntityTable<MemoryItem, 'id'>;
+  memoryVersions!: EntityTable<MemoryVersionItem, 'id'>;
   settings!: EntityTable<AppSettings, 'id'>;
   auditHistory!: EntityTable<AuditHistoryEntry, 'id'>;
 
@@ -162,6 +172,19 @@ export class PersonalLifeDatabase extends Dexie {
     this.version(7).stores({
       habits: 'id, name, category, streak, createdAt, deletedAt',
       studySubjects: 'id, title, deadline, createdAt, deletedAt'
+    });
+
+    // Version 8 adds Projects, Saved Views, and Time Logs for the Execution Engine
+    this.version(8).stores({
+      projects: 'id, status, goalId, targetDate, isPinned, createdAt, archivedAt, deletedAt',
+      savedViews: 'id, scope, viewMode, createdAt',
+      timeLogs: 'id, taskId, projectId, startedAt, createdAt'
+    });
+
+    // Version 9 adds Personal Memory Engine (memories + immutable version snapshots)
+    this.version(9).stores({
+      memories: 'id, title, category, retentionState, projectId, lastReviewedAt, createdAt, updatedAt, archivedAt, deletedAt',
+      memoryVersions: 'id, memoryId, versionNumber, createdAt'
     });
   }
 }
@@ -389,6 +412,9 @@ export async function initializeDatabaseDefaults() {
         backupReminderDays: 3,
         changesSinceBackup: 0,
         theme: 'light',
+        accentColor: 'violet',
+        density: 'comfortable',
+        reducedMotion: false,
         isOnboarded: false
       };
       await db.settings.put(defaultSettings);

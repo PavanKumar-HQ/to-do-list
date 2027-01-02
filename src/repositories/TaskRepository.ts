@@ -23,7 +23,7 @@ export class TaskRepository {
     if (data.description && data.description.length > LIMITS.MAX_DESCRIPTION_LENGTH) {
       throw new Error(`Task description exceeds limit of ${LIMITS.MAX_DESCRIPTION_LENGTH} characters.`);
     }
-    if (data.status && !['inbox', 'todo', 'in_progress', 'waiting', 'completed', 'archived'].includes(data.status)) {
+    if (data.status && !['inbox', 'todo', 'in_progress', 'waiting', 'blocked', 'completed', 'cancelled', 'archived'].includes(data.status)) {
       throw new Error(`Invalid task status: ${data.status}`);
     }
     if (data.priority && !['low', 'medium', 'high'].includes(data.priority)) {
@@ -61,6 +61,18 @@ export class TaskRepository {
       linkedEventId: input.linkedEventId,
       linkedNoteId: input.linkedNoteId,
       goalId: input.goalId,
+      projectId: input.projectId,
+      milestoneId: input.milestoneId,
+      parentTaskId: input.parentTaskId,
+      startDate: input.startDate,
+      scheduledDate: input.scheduledDate,
+      estimatedMinutes: input.estimatedMinutes,
+      actualMinutes: input.actualMinutes,
+      sortOrder: input.sortOrder ?? Date.now(),
+      blockedByTaskIds: input.blockedByTaskIds || [],
+      waitingOnPersonId: input.waitingOnPersonId,
+      why: input.why?.trim(),
+      nextAction: input.nextAction?.trim(),
       attachmentIds: input.attachmentIds || [],
       isPinned: !!input.isPinned,
       createdAt: input.createdAt || now,

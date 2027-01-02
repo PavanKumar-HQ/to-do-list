@@ -18,9 +18,14 @@ export function getScreenTitle(currentScreen: string): string {
   switch (currentScreen) {
     case 'home': return 'Today';
     case 'tasks': return 'Tasks';
+    case 'projects': return 'Projects';
     case 'inbox': return 'Universal Inbox';
     case 'loops': return 'Follow-ups & Loops';
+    case 'reviews': return 'Reviews & Analytics';
     case 'reminders': return 'Reminders';
+    case 'memory': return 'Memory Vault';
+    case 'graph': return 'Knowledge Graph';
+    case 'assistant': return 'Local Recall & AI';
     case 'notes': return 'Notes & Ideas';
     case 'money': return 'Money & Warranties';
     case 'calendar': return 'Calendar';

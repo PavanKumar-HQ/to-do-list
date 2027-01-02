@@ -773,6 +773,44 @@ export const SettingsView: React.FC = () => {
               })}
             </div>
           </div>
+
+          {/* Layout Density */}
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px' }}>
+              Interface Density
+            </label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {(['comfortable', 'compact'] as const).map((mode) => {
+                const isSelected = (settings?.density || 'comfortable') === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => updateSetting('density', mode)}
+                    className={`btn ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
+                    style={{ flex: 1, padding: '10px', borderRadius: '10px', textTransform: 'capitalize' }}
+                  >
+                    {mode}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Reduced Motion */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', borderRadius: '10px', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
+            <div>
+              <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>Reduce Motion</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Minimize animations and transitions across the workspace</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={Boolean(settings?.reducedMotion)}
+              onChange={(e) => updateSetting('reducedMotion', e.target.checked)}
+              aria-label="Reduce Motion"
+              style={{ width: '18px', height: '18px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+            />
+          </div>
         </div>
       )}
 

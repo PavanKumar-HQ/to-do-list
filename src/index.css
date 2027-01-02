@@ -4,51 +4,58 @@
    ========================================================================== */
 
 :root {
-  /* LIGHT THEME — Warm, neutral, quiet paper canvas */
-  --bg-app: #f6f7f6;
-  --bg-app-glow: radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%);
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #ffffff;
-  --bg-surface-pressed: #f1f2f1;
-  --bg-subtle: #f3f4f3;
-  --bg-muted: #e6e7e6;
+  /* LIGHT THEME — Warm editorial paper canvas & deep ink */
+  --bg-app: #F7F6F2;
+  --bg-app-glow: radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%);
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-pressed: #F0EFEA;
+  --bg-subtle: #F2F1EC;
+  --bg-muted: #E6E4DD;
 
   /* Typography */
-  --text-primary: #171717;
-  --text-secondary: #525252;
-  --text-muted: #737373;
-  --text-tertiary: #a3a3a3;
-  --text-disabled: #d4d4d4;
-  --text-inverse: #ffffff;
+  --text-primary: #25252D;
+  --text-secondary: #4D4D58;
+  --text-muted: #6E6E7A;
+  --text-tertiary: #8E8E99;
+  --text-disabled: #C4C4CC;
+  --text-inverse: #FFFFFF;
 
   /* Borders & Dividers */
-  --border-subtle: #f0f0ef;
-  --border-light: #e8e8e7;
-  --border-strong: #d4d4d3;
+  --border-subtle: #ECEAE3;
+  --border-light: #E2E0D8;
+  --border-strong: #CCC9BE;
 
-  /* Default Restrained Accent (Teal Accent matching Life OS design) */
-  --accent: #0d9488;
-  --accent-hover: #0f766e;
-  --accent-light: rgba(13, 148, 136, 0.12);
+  /* Signature Violet Accent */
+  --accent: #7865D7;
+  --accent-hover: #6451C4;
+  --accent-light: rgba(120, 101, 215, 0.12);
 
-  /* Semantic Colors (Retain distinct meaning regardless of accent) */
-  --success: #16a34a;
-  --success-light: #f0fdf4;
-  --success-border: #bbf7d0;
+  /* Semantic Status Colors (Verified contrast pairs) */
+  --success: #245B49;
+  --success-light: #DCECE5;
+  --success-border: #B8D8CA;
 
-  --warning: #d97706;
-  --warning-light: #fffbeb;
-  --warning-border: #fde68a;
+  --warning: #80591D;
+  --warning-light: #F5E7CE;
+  --warning-border: #E5CD9F;
 
-  --danger: #dc2626;
-  --danger-light: #fef2f2;
-  --danger-border: #fecaca;
+  --danger: #913D3B;
+  --danger-light: #F3DEDC;
+  --danger-border: #E2BEB9;
+
+  --info: #355A8B;
+  --info-light: #DDE8F6;
+  --info-border: #BDD2EE;
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
 
   /* Multi-layered Restrained Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.02);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
-  --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.08);
+  --shadow-sm: 0 1px 2px rgba(37, 37, 45, 0.04), 0 1px 1px rgba(37, 37, 45, 0.02);
+  --shadow-md: 0 4px 12px rgba(37, 37, 45, 0.06), 0 1px 3px rgba(37, 37, 45, 0.04);
+  --shadow-lg: 0 12px 28px rgba(37, 37, 45, 0.08), 0 4px 10px rgba(37, 37, 45, 0.04);
+  --shadow-sheet: 0 -8px 28px rgba(37, 37, 45, 0.08);
 
   /* Radii */
   --radius-sm: 8px;
@@ -56,48 +63,50 @@
   --radius-lg: 14px;
   --radius-full: 9999px;
 
-  /* Apple Liquid Glass Material Tokens (Light Mode) */
-  --glass-surface: rgba(255, 255, 255, 0.78);
-  --glass-elevated: rgba(255, 255, 255, 0.90);
-  --glass-pressed: rgba(240, 240, 242, 0.94);
-  --glass-border: rgba(0, 0, 0, 0.07);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-blur: blur(24px) saturate(180%);
-  --glass-fallback: #ffffff;
+  /* Translucent Surface Tokens (Light Mode) */
+  --glass-surface: rgba(255, 255, 255, 0.84);
+  --glass-elevated: rgba(255, 255, 255, 0.94);
+  --glass-pressed: rgba(242, 241, 236, 0.96);
+  --glass-border: rgba(37, 37, 45, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-blur: blur(18px) saturate(160%);
+  --glass-fallback: #FFFFFF;
 
   /* Tactile Button Tokens */
-  --btn-bg-secondary: #f0f1f3;
-  --btn-border-secondary: #e2e3e7;
-  --btn-text-secondary: #171717;
-  --btn-hover-secondary: #e5e7eb;
+  --btn-bg-secondary: #F2F1EC;
+  --btn-border-secondary: #DFDDD4;
+  --btn-text-secondary: #25252D;
+  --btn-hover-secondary: #E7E5DC;
 
-  /* Layout & Motion Tokens */
+  /* Layout, Density & Motion Tokens */
   --font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --bottom-bar-height: 58px;
   --header-height: 56px;
+  --sidebar-width: 244px;
+  --card-padding: 18px;
+  --row-gap: 10px;
 }
 
 /* ==========================================================================
-   DARK THEME — CRISP CONTRAST, HIGH READABILITY & TACTILE CONTROLS
+   DARK THEME — WARM SLATE INK, RESTRAINED SURFACES & ACCESSIBLE CONTRAST
    ========================================================================== */
 [data-theme='dark'] {
-  /* Surface Hierarchy: Base Canvas (deep), Cards (elevated), Inputs & Tiles (distinct) */
-  --bg-app: #09090b;
-  --bg-app-glow: radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
-  --bg-surface: #121216;
-  --bg-surface-elevated: #1a1a22;
-  --bg-surface-pressed: #262632;
-  --bg-subtle: #16161c;
-  --bg-muted: #22222c;
+  --bg-app: #141418;
+  --bg-app-glow: radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
+  --bg-surface: #1B1B22;
+  --bg-surface-elevated: #23232C;
+  --bg-surface-pressed: #2C2C37;
+  --bg-subtle: #1F1F27;
+  --bg-muted: #292934;
 
-  /* Typography — Maximum Clarity & Legibility */
-  --text-primary: #ffffff;
-  --text-secondary: #d4d4dc;
-  --text-muted: #a0a0ab;
-  --text-tertiary: #848492;
-  --text-disabled: #525260;
-  --text-inverse: #000000;
+  /* Typography — Warm off-white for comfortable reading */
+  --text-primary: #F3F2EE;
+  --text-secondary: #C8C6BE;
+  --text-muted: #989690;
+  --text-tertiary: #777570;
+  --text-disabled: #504F58;
+  --text-inverse: #141418;
 
   /* Borders & Dividers — Crisp & Visible */
   --border-subtle: rgba(255, 255, 255, 0.10);
@@ -110,23 +119,27 @@
   --btn-text-secondary: #ffffff;
   --btn-hover-secondary: #282834;
 
-  /* Default Restrained Accent (Teal Accent matching Life OS dark mockup) */
-  --accent: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-light: rgba(20, 184, 166, 0.16);
+  /* Default Restrained Accent (Cadence Violet) */
+  --accent: #8F7EE5;
+  --accent-hover: #A496EE;
+  --accent-light: rgba(143, 126, 229, 0.16);
 
   /* Semantic Colors in Dark Mode */
-  --success: #22c55e;
-  --success-light: rgba(34, 197, 94, 0.16);
-  --success-border: rgba(34, 197, 94, 0.35);
+  --success: #6EE7B7;
+  --success-light: rgba(36, 91, 73, 0.38);
+  --success-border: rgba(110, 231, 183, 0.32);
 
-  --warning: #f59e0b;
-  --warning-light: rgba(245, 158, 11, 0.16);
-  --warning-border: rgba(245, 158, 11, 0.35);
+  --warning: #FCD34D;
+  --warning-light: rgba(128, 89, 29, 0.38);
+  --warning-border: rgba(252, 211, 77, 0.32);
 
-  --danger: #ef4444;
-  --danger-light: rgba(239, 68, 68, 0.16);
-  --danger-border: rgba(239, 68, 68, 0.35);
+  --danger: #FCA5A5;
+  --danger-light: rgba(145, 61, 59, 0.40);
+  --danger-border: rgba(252, 165, 165, 0.32);
+
+  --info: #93C5FD;
+  --info-light: rgba(53, 90, 139, 0.38);
+  --info-border: rgba(147, 197, 253, 0.32);
 
   /* Restrained Dark Shadows */
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
@@ -687,9 +700,34 @@ button:disabled {
 @media (min-width: 768px) {
   .main-content {
     padding-bottom: 24px;
-    margin-left: 230px; /* Sidebar width */
-    max-width: calc(100vw - 230px);
+    margin-left: var(--sidebar-width, 244px);
+    max-width: calc(100vw - var(--sidebar-width, 244px));
+    transition: margin-left 0.18s ease, max-width 0.18s ease;
   }
+}
+
+/* Density & Accessibility */
+[data-density='compact'] {
+  --card-padding: 12px;
+  --row-gap: 6px;
+}
+
+[data-density='compact'] .card {
+  padding: 12px 14px;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 .page-wrapper,

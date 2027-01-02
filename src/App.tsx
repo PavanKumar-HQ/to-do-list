@@ -12,7 +12,12 @@ import { ViewSkeleton } from './components/common/ViewSkeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { InAppReminderAlert } from './components/common/InAppReminderAlert';
 import { AppInstallNotificationPrompt } from './components/common/AppInstallNotificationPrompt';
-import { applyAccentToDocument } from './utils/theme';
+import {
+  applyAccentToDocument,
+  applyDensityToDocument,
+  applyReducedMotionToDocument,
+  applySidebarWidthToDocument
+} from './utils/theme';
 import { lazyRetry } from './utils/lazyRetry';
 
 // Core HomeView is loaded eagerly for instant first paint
@@ -21,6 +26,11 @@ import { HomeView } from './components/home/HomeView';
 // Secondary views are code-split with automatic deployment chunk retry
 const InboxView = lazyRetry(() => import('./components/inbox/InboxView').then(m => ({ default: m.InboxView })), 'InboxView');
 const TasksView = lazyRetry(() => import('./components/tasks/TasksView').then(m => ({ default: m.TasksView })), 'TasksView');
+const ProjectsView = lazyRetry(() => import('./components/projects/ProjectsView').then(m => ({ default: m.ProjectsView })), 'ProjectsView');
+const MemoryView = lazyRetry(() => import('./components/memory/MemoryView').then(m => ({ default: m.MemoryView })), 'MemoryView');
+const GraphView = lazyRetry(() => import('./components/graph/GraphView').then(m => ({ default: m.GraphView })), 'GraphView');
+const ReviewsView = lazyRetry(() => import('./components/reviews/ReviewsView').then(m => ({ default: m.ReviewsView })), 'ReviewsView');
+const AssistantView = lazyRetry(() => import('./components/ai/AssistantView').then(m => ({ default: m.AssistantView })), 'AssistantView');
 const RemindersView = lazyRetry(() => import('./components/reminders/RemindersView').then(m => ({ default: m.RemindersView })), 'RemindersView');
 const NotesView = lazyRetry(() => import('./components/notes/NotesView').then(m => ({ default: m.NotesView })), 'NotesView');
 const MoneyView = lazyRetry(() => import('./components/money/MoneyView').then(m => ({ default: m.MoneyView })), 'MoneyView');
@@ -143,6 +153,53 @@ export function AppContent() {
   useEffect(() => {
     applyAccentToDocument(settings?.accentColor);
   }, [settings?.accentColor]);
+
+  useEffect(() => {
+    applyDensityToDocument(settings?.density);
+  }, [settings?.density]);
+
+  useEffect(() => {
+    applyReducedMotionToDocument(settings?.reducedMotion);
+  }, [settings?.reducedMotion]);
+
+  useEffect(() => {
+    applySidebarWidthToDocument(settings?.sidebarCollapsed);
+  }, [settings?.sidebarCollapsed]);
+
+  // Global keyboard shortcuts: Cmd/Ctrl+K for Command Palette, 'c' for Quick Capture
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (!isEditable && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'c') {
+        if (!isSearchOpen && !isQuickAddOpen) {
+          e.preventDefault();
+          openQuickAddWithType('task');
+        }
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [isSearchOpen, isQuickAddOpen]);
+
+  const handleNavigateScreen = (screen: string) => {
+    setCurrentScreen(screen);
+    if (settings) {
+      const existing = settings.recentScreens || [];
+      const updated = [screen, ...existing.filter((s) => s !== screen)].slice(0, 4);
+      db.settings.update('current_settings', { recentScreens: updated }).catch(() => {});
+    }
+  };
 
   // Reset scroll position when switching views so headers aren't pushed under the sticky bar
   useEffect(() => {
@@ -316,6 +373,21 @@ export function AppContent() {
       case 'tasks':
         content = <TasksView onOpenQuickAdd={openQuickAddWithType} />;
         break;
+      case 'projects':
+        content = <ProjectsView onNavigateTo={handleNavigateScreen} />;
+        break;
+      case 'memory':
+        content = <MemoryView />;
+        break;
+      case 'graph':
+        content = <GraphView onNavigateTo={handleNavigateScreen} />;
+        break;
+      case 'reviews':
+        content = <ReviewsView onNavigateTo={handleNavigateScreen} />;
+        break;
+      case 'assistant':
+        content = <AssistantView onNavigateTo={handleNavigateScreen} />;
+        break;
       case 'loops':
         content = <OpenLoopsView />;
         break;
@@ -388,8 +460,9 @@ export function AppContent() {
       {/* Desktop Sidebar (visible >= 768px) */}
       <DesktopSidebar
         currentScreen={currentScreen}
-        onSelectScreen={setCurrentScreen}
+        onSelectScreen={handleNavigateScreen}
         onOpenQuickAdd={() => openQuickAddWithType('task')}
+        onOpenSearch={() => setIsSearchOpen(true)}
         onOpenInvite={() => setIsInviteOpen(true)}
       />
 
@@ -453,7 +526,10 @@ export function AppContent() {
           <GlobalSearchModal
             isOpen={isSearchOpen}
             onClose={() => setIsSearchOpen(false)}
-            onNavigateTo={setCurrentScreen}
+            onNavigateTo={handleNavigateScreen}
+            onOpenQuickAdd={openQuickAddWithType}
+            onToggleTheme={handleToggleTheme}
+            currentTheme={theme}
           />
         )}
       </React.Suspense>

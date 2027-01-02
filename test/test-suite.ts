@@ -28,8 +28,13 @@ import {
   WarrantyRepository,
   FamilyRepository,
   DocumentRepository,
-  InviteRepository
+  InviteRepository,
+  ProjectRepository,
+  MemoryRepository
 } from '../src/repositories';
+import { KnowledgeGraphService } from '../src/services/knowledgeGraphService';
+import { LocalAIService } from '../src/services/localAIService';
+import { parseSafeMarkdown, sanitizeExternalHref } from '../src/utils/markdown';
 import { IntegrityService } from '../src/services/integrityService';
 import { multiTabSync } from '../src/services/multiTabService';
 import { safeJsonParse, sanitizeObject, isSafeUrl, isValidAttachmentMime } from '../src/services/securityService';
@@ -1585,6 +1590,130 @@ async function runTestSuite() {
     day3Unchecked.streak === 2 && habitRecordAfterUncheck?.bestStreak === 3,
     'Unchecking today preserves yesterday 2-day streak and keeps bestStreak at 3'
   );
+
+  // -----------------------------------------------------------------
+  // 50. PROJECTS, KANBAN STATUSES & DEPENDENCIES (PHASE 3)
+  // -----------------------------------------------------------------
+  console.log('\n--- 50. Projects, Kanban Statuses & Dependencies ---');
+
+  const proj = await ProjectRepository.create({
+    title: 'Cadence v2 Launch',
+    objective: 'Ship local-first personal memory OS',
+    nextAction: 'Verify backup restore',
+    status: 'active'
+  });
+  assert(proj.id.length > 0 && proj.status === 'active', 'Project created via ProjectRepository');
+
+  const blockerTask = await TaskRepository.create({
+    title: 'Finalize DB migration',
+    projectId: proj.id,
+    status: 'in_progress',
+    priority: 'high',
+    estimatedMinutes: 45,
+    sortOrder: 100
+  });
+  const blockedTask = await TaskRepository.create({
+    title: 'Run release verification',
+    projectId: proj.id,
+    status: 'blocked',
+    priority: 'high',
+    blockedByTaskIds: [blockerTask.id],
+    dueDate: '2020-01-01',
+    sortOrder: 200
+  });
+  assert(blockedTask.status === 'blocked', 'Task supports blocked status');
+  assert(blockedTask.blockedByTaskIds?.includes(blockerTask.id) === true, 'Task records dependency blocker');
+
+  const projHealth = ProjectRepository.computeHealth(proj, [blockerTask, blockedTask], '2027-01-02');
+  assert(projHealth.health === 'attention' || projHealth.health === 'at_risk', 'Project health flags overdue/blocked tasks accurately');
+  assert(projHealth.overdueTasks === 1 && projHealth.blockedTasks === 1, 'Project health counts overdue and blocked tasks');
+
+  // -----------------------------------------------------------------
+  // 51. PERSONAL MEMORY ENGINE: LOCKING, VERSIONS, WIKILINKS & SAFE MARKDOWN (PHASE 4)
+  // -----------------------------------------------------------------
+  console.log('\n--- 51. Memory Locking, Version History, Wikilinks & Safe Markdown ---');
+
+  const coreMem = await MemoryRepository.create({
+    title: 'Local-First Principle',
+    content: 'All data stays on device. Linked to [[Cadence Architecture]].',
+    category: 'core',
+    epistemicStatus: 'fact',
+    sourceUrl: 'https://example.com/spec'
+  });
+  assert(coreMem.wikiLinks.includes('Cadence Architecture'), 'Extracts [[wikilinks]] from memory content');
+
+  const archMem = await MemoryRepository.create({
+    title: 'Cadence Architecture',
+    content: 'Dexie.js IndexedDB store.',
+    category: 'project'
+  });
+  const backlinks = MemoryRepository.getBacklinks(archMem.title, [coreMem, archMem]);
+  assert(backlinks.length === 1 && backlinks[0].id === coreMem.id, 'Backlinks resolve incoming [[wikilinks]]');
+
+  // Lock memory
+  await MemoryRepository.setRetentionState(coreMem.id, 'locked');
+  let lockBlocked = false;
+  try {
+    await MemoryRepository.update(coreMem.id, { content: 'Overwrite attempt' });
+  } catch {
+    lockBlocked = true;
+  }
+  assert(lockBlocked, 'Locked memory rejects unapproved edits');
+
+  // Unlock and edit -> creates new version
+  await MemoryRepository.setRetentionState(coreMem.id, 'pinned');
+  await MemoryRepository.update(coreMem.id, { content: 'Updated principle with [[Cadence Architecture]].' });
+  const memVersions = await db.memoryVersions.where('memoryId').equals(coreMem.id).toArray();
+  assert(memVersions.length >= 3, 'Memory version history records immutable snapshots');
+
+  // Supersede
+  const successorMem = await MemoryRepository.supersede(archMem.id, {
+    title: 'Cadence Architecture v2',
+    content: 'Dexie v9 with Memory Vault',
+    category: 'project'
+  });
+  const oldArch = await db.memories.get(archMem.id);
+  assert(oldArch?.retentionState === 'superseded' && oldArch?.supersededById === successorMem.id, 'Supersede preserves original record and links successor');
+
+  // Safe Markdown & URL sanitization
+  const parsedMd = parseSafeMarkdown('# Heading\n- [x] Done\n> Quote');
+  assert(parsedMd.length === 3 && parsedMd[0].type === 'heading' && parsedMd[1].type === 'checklist', 'Safe Markdown parser structures headings and checklists');
+  assert(sanitizeExternalHref('javascript:alert(1)') === null, 'Safe Markdown URL sanitizer rejects javascript: scheme');
+  assert(sanitizeExternalHref('https://example.com') === 'https://example.com', 'Safe Markdown URL sanitizer allows https:');
+
+  // Portable Markdown export
+  const exportedMd = MemoryRepository.exportToMarkdown(coreMem);
+  assert(exportedMd.includes('category: core') && exportedMd.includes('# Local-First Principle'), 'Markdown export includes YAML frontmatter and heading');
+
+  // -----------------------------------------------------------------
+  // 52. KNOWLEDGE GRAPH & PATH EXPLORATION (PHASE 5)
+  // -----------------------------------------------------------------
+  console.log('\n--- 52. Knowledge Graph & Path Exploration ---');
+
+  await KnowledgeGraphService.createEdge('memory', coreMem.id, 'project', proj.id, 'supports');
+  const graphSnap = await KnowledgeGraphService.buildGraph();
+  const hasProjNode = graphSnap.nodes.some((n) => n.id === `project:${proj.id}`);
+  const hasMemNode = graphSnap.nodes.some((n) => n.id === `memory:${coreMem.id}`);
+  assert(hasProjNode && hasMemNode, 'Knowledge graph builds nodes from persisted projects and memories');
+
+  const path = KnowledgeGraphService.findShortestPath(
+    graphSnap.edges,
+    `memory:${coreMem.id}`,
+    `task:${blockerTask.id}`
+  );
+  assert(path.length >= 2 && path[0] === `memory:${coreMem.id}` && path[path.length - 1] === `task:${blockerTask.id}`, 'Path explorer finds multi-hop path from memory through project to task');
+
+  // -----------------------------------------------------------------
+  // 53. LOCAL RECALL & GROUNDED CITATIONS (PHASE 7)
+  // -----------------------------------------------------------------
+  console.log('\n--- 53. Local Recall & Grounded Citations ---');
+
+  const recallHit = await LocalAIService.ask('Local-First Principle');
+  assert(recallHit.evidenceFound === true && recallHit.citations.length >= 1, 'Local recall finds grounded citations from real IndexedDB records');
+  assert(recallHit.mode === 'deterministic_local', 'Works offline without any LLM server running');
+
+  const recallMiss = await LocalAIService.ask('xyznonexistentquantumtoken999');
+  assert(recallMiss.evidenceFound === false && recallMiss.citations.length === 0, 'Local recall reports missing evidence honestly without fabricating');
 
   const total = passed + failed;
   console.log(`\n=====================================================`);

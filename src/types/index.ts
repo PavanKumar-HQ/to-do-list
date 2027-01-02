@@ -35,11 +35,16 @@ export type EntityType =
   | 'family_member'
   | 'care_reminder'
   | 'document'
-  | 'invite';
+  | 'invite'
+  | 'project'
+  | 'milestone'
+  | 'saved_view'
+  | 'time_log'
+  | 'memory';
 
 export type Priority = 'low' | 'medium' | 'high';
 export type ConsequenceLevel = 'none' | 'minor' | 'important' | 'significant' | 'critical';
-export type TaskStatus = 'inbox' | 'todo' | 'in_progress' | 'waiting' | 'completed' | 'archived';
+export type TaskStatus = 'inbox' | 'todo' | 'in_progress' | 'waiting' | 'blocked' | 'completed' | 'cancelled' | 'archived';
 export type RecurrenceType = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 
 // Provenance Metadata: Answers "Where did this come from, why, and what caused it?"
@@ -148,12 +153,13 @@ export interface FutureMessageItem {
 
 export interface ReviewSessionItem {
   id: string;
-  reviewType: 'weekly' | 'monthly' | 'clean_life';
+  reviewType: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'clean_life';
   completedAt: string;
   loopsClosedCount: number;
   commitmentsReviewedCount: number;
   tasksCleanedCount: number;
   notesArchivedCount: number;
+  nextPriorities?: string[];
   notes?: string;
 }
 
@@ -192,6 +198,15 @@ export interface TaskItem {
   linkedEventId?: string;
   linkedNoteId?: string;
   goalId?: string;
+  projectId?: string;
+  milestoneId?: string;
+  parentTaskId?: string;
+  startDate?: string; // YYYY-MM-DD
+  scheduledDate?: string; // YYYY-MM-DD
+  estimatedMinutes?: number;
+  actualMinutes?: number;
+  sortOrder?: number;
+  snoozedUntil?: string;
   attachmentIds?: string[];
   isPinned?: boolean;
   isMinimumDay?: boolean; // Highlighted for Minimum Day focus
@@ -571,6 +586,11 @@ export interface AppSettings {
   changesSinceBackup: number;
   theme: 'light' | 'dark';
   accentColor?: AccentColor;
+  density?: 'comfortable' | 'compact';
+  reducedMotion?: boolean;
+  sidebarCollapsed?: boolean;
+  recentScreens?: string[];
+  pinnedScreens?: string[];
   isOnboarded?: boolean;
   momentumEnabled?: boolean;
   displayName?: string;
@@ -964,6 +984,115 @@ export interface StudyChapter {
   deadline?: string; // YYYY-MM-DD
   notes?: string;
   completedAt?: string;
+}
+
+export interface ProjectItem {
+  id: string;
+  title: string;
+  description?: string;
+  objective?: string;
+  status: 'active' | 'on_hold' | 'completed' | 'archived';
+  color?: string;
+  goalId?: string;
+  nextAction?: string;
+  nextReviewDate?: string;
+  targetDate?: string;
+  tags: string[];
+  isPinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt?: string;
+  deletedAt?: string;
+}
+
+export type TaskViewMode = 'board' | 'list' | 'table' | 'timeline';
+
+export interface SavedViewItem {
+  id: string;
+  name: string;
+  scope: 'tasks' | 'projects';
+  viewMode: TaskViewMode;
+  filterStatus?: string;
+  filterPriority?: string;
+  filterProjectId?: string;
+  groupBy?: 'status' | 'priority' | 'project';
+  sortBy?: 'sortOrder' | 'dueDate' | 'priority' | 'updatedAt';
+  showCompleted?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimeLogItem {
+  id: string;
+  taskId: string;
+  projectId?: string;
+  startedAt: string;
+  endedAt?: string;
+  durationMinutes: number;
+  notes?: string;
+  createdAt: string;
+}
+
+export type MemoryCategory =
+  | 'core'
+  | 'episodic'
+  | 'semantic'
+  | 'project'
+  | 'procedural'
+  | 'intent'
+  | 'relationship'
+  | 'source'
+  | 'reflective';
+
+export type MemoryRetentionState =
+  | 'ordinary'
+  | 'pinned'
+  | 'locked'
+  | 'superseded'
+  | 'archived'
+  | 'deleted';
+
+export type MemoryEpistemicStatus =
+  | 'fact'
+  | 'opinion'
+  | 'hypothesis'
+  | 'proposed_decision'
+  | 'confirmed_decision';
+
+export interface MemoryItem {
+  id: string;
+  title: string;
+  content: string;
+  category: MemoryCategory;
+  retentionState: MemoryRetentionState;
+  epistemicStatus?: MemoryEpistemicStatus;
+  privacyLevel?: 'private' | 'shared' | 'sensitive';
+  confidence?: number; // 0..1
+  sourceUrl?: string;
+  sourceAuthor?: string;
+  sourceLabel?: string;
+  projectId?: string;
+  tags: string[];
+  wikiLinks: string[]; // extracted [[Title]] links
+  supersededById?: string;
+  supersedesId?: string;
+  lastReviewedAt?: string;
+  provenance?: ProvenanceMetadata;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt?: string;
+  deletedAt?: string;
+}
+
+export interface MemoryVersionItem {
+  id: string;
+  memoryId: string;
+  versionNumber: number;
+  title: string;
+  content: string;
+  category: MemoryCategory;
+  changeReason?: string;
+  createdAt: string;
 }
 
 export interface StudySubjectItem {

@@ -16,7 +16,15 @@ import {
   HelpCircle,
   Calendar,
   CheckCircle2,
-  ShieldCheck
+  ShieldCheck,
+  Plus,
+  Home,
+  Inbox,
+  Target,
+  Settings,
+  Sun,
+  Moon,
+  Command
 } from 'lucide-react';
 import { db } from '../../db/db';
 import { formatMoney } from '../../utils/currency';
@@ -31,21 +39,102 @@ interface SearchResultItem {
   date?: string;
 }
 
+interface CommandItem {
+  id: string;
+  label: string;
+  hint: string;
+  icon: React.ReactNode;
+  run: () => void;
+}
+
 interface GlobalSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigateTo: (screen: string) => void;
+  onOpenQuickAdd?: (type?: EntityType) => void;
+  onToggleTheme?: () => void;
+  currentTheme?: 'light' | 'dark';
 }
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   isOpen,
   onClose,
-  onNavigateTo
+  onNavigateTo,
+  onOpenQuickAdd,
+  onToggleTheme,
+  currentTheme = 'light'
 }) => {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'task' | 'loop' | 'commitment' | 'decision' | 'note' | 'expense' | 'person' | 'event'>('all');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const commands: CommandItem[] = React.useMemo(() => {
+    const list: CommandItem[] = [];
+    if (onOpenQuickAdd) {
+      list.push({
+        id: 'cmd_new_task',
+        label: 'New Task',
+        hint: 'Create a task with due date & priority',
+        icon: <Plus size={16} color="var(--accent)" />,
+        run: () => { onClose(); onOpenQuickAdd('task'); }
+      });
+      list.push({
+        id: 'cmd_quick_inbox',
+        label: 'Quick Capture to Inbox',
+        hint: 'Save an uncategorized thought or note',
+        icon: <Inbox size={16} color="var(--warning)" />,
+        run: () => { onClose(); onOpenQuickAdd('inbox'); }
+      });
+    }
+    if (onToggleTheme) {
+      list.push({
+        id: 'cmd_toggle_theme',
+        label: currentTheme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+        hint: 'Toggle appearance',
+        icon: currentTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />,
+        run: () => { onToggleTheme(); onClose(); }
+      });
+    }
+    const navTargets: Array<{ id: string; label: string; icon: React.ReactNode }> = [
+      { id: 'home', label: 'Go to Home', icon: <Home size={16} /> },
+      { id: 'tasks', label: 'Go to Tasks', icon: <CheckSquare size={16} /> },
+      { id: 'projects', label: 'Go to Projects', icon: <Layers size={16} /> },
+      { id: 'inbox', label: 'Go to Universal Inbox', icon: <Inbox size={16} /> },
+      { id: 'memory', label: 'Go to Memory Vault', icon: <FileText size={16} /> },
+      { id: 'graph', label: 'Go to Knowledge Graph', icon: <Layers size={16} /> },
+      { id: 'assistant', label: 'Go to Local Recall & AI', icon: <Search size={16} /> },
+      { id: 'notes', label: 'Go to Notes & Ideas', icon: <FileText size={16} /> },
+      { id: 'calendar', label: 'Go to Calendar', icon: <Calendar size={16} /> },
+      { id: 'goals', label: 'Go to Goals & Habits', icon: <Target size={16} /> },
+      { id: 'reviews', label: 'Go to Reviews & Analytics', icon: <CheckCircle2 size={16} /> },
+      { id: 'loops', label: 'Go to Open Loops', icon: <HelpCircle size={16} /> },
+      { id: 'settings', label: 'Go to Settings & Backups', icon: <Settings size={16} /> }
+    ];
+    navTargets.forEach((n) => {
+      list.push({
+        id: `nav_${n.id}`,
+        label: n.label,
+        hint: 'Navigate',
+        icon: n.icon,
+        run: () => { onNavigateTo(n.id); onClose(); }
+      });
+    });
+    return list;
+  }, [onOpenQuickAdd, onToggleTheme, currentTheme, onNavigateTo, onClose]);
+
+  const matchingCommands = React.useMemo(() => {
+    const term = query.trim().replace(/^>/, '').toLowerCase();
+    if (!term) return commands;
+    return commands.filter(
+      (c) => c.label.toLowerCase().includes(term) || c.hint.toLowerCase().includes(term)
+    );
+  }, [commands, query]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, typeFilter, isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -302,24 +391,50 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     onClose();
   };
 
+  const totalNavigable = matchingCommands.length + results.length;
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+      return;
+    }
+    if (totalNavigable === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % totalNavigable);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + totalNavigable) % totalNavigable);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIndex < matchingCommands.length) {
+        matchingCommands[activeIndex]?.run();
+      } else {
+        const res = results[activeIndex - matchingCommands.length];
+        if (res) handleSelectResult(res);
+      }
+    }
+  };
+
   return (
-    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="bottom-sheet" onClick={(e) => e.stopPropagation()} style={{ minHeight: '65vh', maxHeight: '85vh', maxWidth: '640px', margin: '0 auto' }}>
+    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div className="bottom-sheet" onClick={(e) => e.stopPropagation()} onKeyDown={handleKeyDown} style={{ minHeight: '65vh', maxHeight: '85vh', maxWidth: '640px', margin: '0 auto' }}>
         <div className="sheet-handle" />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
           <div style={{ position: 'relative', flex: 1 }}>
-            <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            <Command size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--accent)' }} />
             <input
               type="text"
-              placeholder="Search tasks, loops, commitments, decisions, people, notes..."
+              placeholder="Search records or run a command (e.g. New Task, Go to...)..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               autoFocus
               style={{ paddingLeft: '38px', fontSize: '15px' }}
             />
           </div>
-          <button onClick={onClose} className="btn-ghost btn-icon" aria-label="Close search">
+          <button onClick={onClose} className="btn-ghost btn-icon" aria-label="Close command palette">
             <X size={20} />
           </button>
         </div>
@@ -346,22 +461,64 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             </div>
           )}
 
-          {!isSearching && query.trim() && results.length === 0 && (
+          {!isSearching && query.trim() && results.length === 0 && matchingCommands.length === 0 && (
             <div className="empty-state" style={{ padding: '32px 16px' }}>
-              <div className="empty-state-title">No matching records</div>
+              <div className="empty-state-title">No matching records or commands</div>
               <div className="empty-state-desc">
                 Nothing found for "{query}". Check spelling or try a different term.
               </div>
             </div>
           )}
 
-          {!query.trim() && (
-            <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-muted)', fontSize: '13px' }}>
-              Type anything to search across all your local tasks, open loops, commitments, decisions, people, notes, events, and finances.
+          {matchingCommands.length > 0 && (
+            <div style={{ marginBottom: '6px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', padding: '2px 4px 6px' }}>
+                Commands & Navigation
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {matchingCommands.map((cmd, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={cmd.id}
+                      onClick={cmd.run}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '10px 12px',
+                        background: isActive ? 'var(--accent-light)' : 'var(--bg-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        textAlign: 'left',
+                        width: '100%',
+                        border: isActive ? '1px solid var(--accent)' : '1px solid var(--border-light)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'var(--bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        {cmd.icon}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>{cmd.label}</div>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{cmd.hint}</div>
+                      </div>
+                      <ArrowRight size={15} color="var(--text-muted)" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {results.map((res) => (
+          {results.length > 0 && (
+            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', padding: '4px 4px 2px' }}>
+              Records
+            </div>
+          )}
+
+          {results.map((res, rIdx) => {
+            const isActive = matchingCommands.length + rIdx === activeIndex;
+            return (
             <button
               key={`${res.type}_${res.id}`}
               onClick={() => handleSelectResult(res)}
@@ -370,11 +527,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 alignItems: 'center',
                 gap: '12px',
                 padding: '12px',
-                background: 'var(--bg-subtle)',
+                background: isActive ? 'var(--accent-light)' : 'var(--bg-subtle)',
                 borderRadius: 'var(--radius-md)',
                 textAlign: 'left',
                 width: '100%',
-                border: '1px solid var(--border-light)',
+                border: isActive ? '1px solid var(--accent)' : '1px solid var(--border-light)',
                 cursor: 'pointer'
               }}
             >
@@ -407,7 +564,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               )}
               <ArrowRight size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

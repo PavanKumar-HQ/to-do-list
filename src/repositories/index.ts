@@ -17,3 +17,5 @@ export * from './WarrantyRepository';
 export * from './FamilyRepository';
 export * from './DocumentRepository';
 export * from './InviteRepository';
+export * from './ProjectRepository';
+export * from './MemoryRepository';
