@@ -61,6 +61,12 @@ const MEMORY_TEMPLATES: Array<{ label: string; category: MemoryCategory; title: 
     category: 'reflective',
     title: 'Lesson: ',
     content: '## What Happened\n\n## Root Cause\n\n## Rule Going Forward\n- '
+  },
+  {
+    label: 'Principle',
+    category: 'semantic',
+    title: 'Principle: ',
+    content: '## Core Principle\n\n## Why It Matters\n\n## When To Apply\n- '
   }
 ];
 
