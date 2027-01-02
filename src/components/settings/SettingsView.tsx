@@ -269,29 +269,30 @@ export const SettingsView: React.FC = () => {
   const userName = settings?.displayName || 'Pavan';
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: '640px', margin: '0 auto', paddingBottom: '90px' }}>
-      {/* Header matching Image 3: < Settings */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+    <div className="page-shell page-shell--narrow" style={{ maxWidth: '820px' }}>
+      <header className="page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {activeSection !== 'overview' && (
             <button
+              type="button"
               onClick={() => setActiveSection('overview')}
               className="btn-ghost"
+              aria-label="Back to Settings"
               style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 6px', marginLeft: '-6px' }}
             >
-              <ChevronLeft size={22} color="var(--text-primary)" />
+              <ChevronLeft size={20} color="var(--text-primary)" />
             </button>
           )}
-          <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+          <h1 className="page-title">
             {activeSection === 'overview' ? 'Settings' :
              activeSection === 'appearance' ? 'Appearance' :
              activeSection === 'notifications' ? 'Notifications' :
              activeSection === 'backup' ? 'Data & Backup' :
              activeSection === 'privacy' ? 'Privacy' :
              activeSection === 'support' ? 'Help & Support' : 'About'}
-          </h2>
+          </h1>
         </div>
-      </div>
+      </header>
 
       {/* Profile Card with Animal Avatar */}
       <div
@@ -500,7 +501,7 @@ export const SettingsView: React.FC = () => {
                   Appearance
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', marginTop: '1px' }}>
-                  {currentTheme === 'dark' ? 'Dark' : 'Light'} • Teal accent
+                  {currentTheme === 'dark' ? 'Dark' : 'Light'} · {activeAccent.name} accent
                 </div>
               </div>
             </div>
@@ -775,7 +776,7 @@ export const SettingsView: React.FC = () => {
           </div>
 
           {/* Layout Density */}
-          <div>
+          <div style={{ marginBottom: '12px' }}>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px' }}>
               Interface Density
             </label>

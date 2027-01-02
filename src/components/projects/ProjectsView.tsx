@@ -202,23 +202,21 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onNavigateTo }) => {
   };
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: '1120px', margin: '0 auto', padding: '20px 18px 80px' }}>
+    <div className="page-shell">
       {!selectedProject ? (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
+          <header className="page-header">
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                Projects & Portfolio
-              </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                Evidence-based project health, next actions, and linked execution.
+              <h1 className="page-title">Projects</h1>
+              <p className="page-subtitle">
+                Project workspaces, health signals, and linked execution.
               </p>
             </div>
-            <button type="button" onClick={openCreateModal} className="btn btn-primary" style={{ gap: '6px' }}>
-              <Plus size={16} />
+            <button type="button" onClick={openCreateModal} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
+              <Plus size={15} />
               <span>New Project</span>
             </button>
-          </div>
+          </header>
 
           {/* Portfolio Signals (only shown when real projects exist) */}
           {projects.length > 0 && (

@@ -160,11 +160,11 @@ export const GraphView: React.FC<GraphViewProps> = ({ onNavigateTo }) => {
   };
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: '1320px', margin: '0 auto', padding: '18px 18px 80px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+    <div className="page-shell">
+      <header className="page-header">
         <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Knowledge Graph</h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+          <h1 className="page-title">Knowledge Graph</h1>
+          <p className="page-subtitle">
             {snapshot.nodes.length} records · {snapshot.edges.length} connections · {snapshot.orphans.length} unlinked
           </p>
         </div>
@@ -203,10 +203,11 @@ export const GraphView: React.FC<GraphViewProps> = ({ onNavigateTo }) => {
             </button>
           )}
         </div>
-      </div>
+      </header>
 
       {/* Path Explorer */}
-      <div className="card" style={{ padding: '10px 14px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+      {snapshot.nodes.length >= 2 && (
+      <div className="editorial-panel" style={{ padding: '10px 14px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
           <GitBranch size={14} /> Path Explorer:
         </span>
@@ -231,10 +232,11 @@ export const GraphView: React.FC<GraphViewProps> = ({ onNavigateTo }) => {
           </span>
         )}
       </div>
+      )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(270px, 330px)', gap: '14px', alignItems: 'start' }}>
+      <div className="home-workspace-grid">
         {/* SVG Graph Canvas */}
-        <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'relative', height: '560px', background: 'var(--bg-subtle)' }}>
+        <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'relative', height: '480px', background: 'var(--bg-subtle)' }}>
           {/* Zoom Controls */}
           <div style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 10, display: 'flex', gap: '4px' }}>
             <button type="button" onClick={() => setZoom((z) => Math.min(2.4, z + 0.2))} className="btn btn-secondary btn-sm" aria-label="Zoom in"><ZoomIn size={14} /></button>

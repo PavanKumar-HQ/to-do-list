@@ -471,6 +471,7 @@ export function AppContent() {
         <Header
           currentScreen={currentScreen}
           onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenQuickAdd={() => openQuickAddWithType('task')}
           onOpenVoice={() => setIsVoiceOpen(true)}
           onOpenSettings={() => setCurrentScreen('settings')}
           onOpenMenu={() => setIsMoreSheetOpen(true)}

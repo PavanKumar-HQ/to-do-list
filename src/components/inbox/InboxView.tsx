@@ -238,15 +238,15 @@ export const InboxView: React.FC = () => {
   };
 
   return (
-    <div className="page-wrapper">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+    <div className="page-shell page-shell--narrow">
+      <header className="page-header">
         <div>
-          <h2 style={{ fontSize: '22px', fontWeight: 700 }}>Universal Inbox</h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-            {inboxItems.length} unprocessed thought{inboxItems.length === 1 ? '' : 's'}
+          <h1 className="page-title">Inbox</h1>
+          <p className="page-subtitle">
+            {inboxItems.length} unprocessed item{inboxItems.length === 1 ? '' : 's'}
           </p>
         </div>
-      </div>
+      </header>
 
       {/* Instant Rapid Dump Bar */}
       <div className="card" style={{ padding: '12px', marginBottom: '16px' }}>

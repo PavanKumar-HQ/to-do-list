@@ -294,32 +294,36 @@ export const MemoryView: React.FC = () => {
   };
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: '1260px', margin: '0 auto', padding: '18px 18px 80px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+    <div className="page-shell">
+      <header className="page-header">
         <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Memory Vault & Knowledge</h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Explicit retention, locked facts, version history, and [[wikilinked]] recall.
+          <h1 className="page-title">Memory Vault</h1>
+          <p className="page-subtitle">
+            Explicit retention, locked facts, version history, and linked recall.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => handleCreateMemory()} className="btn btn-primary btn-sm">
-            <Plus size={15} /> New Memory
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Create memory from template"
+            value=""
+            onChange={(e) => {
+              const tpl = MEMORY_TEMPLATES.find((t) => t.label === e.target.value);
+              if (tpl) handleCreateMemory(tpl);
+            }}
+            style={{ width: 'auto', fontSize: '12.5px' }}
+          >
+            <option value="">From template...</option>
+            {MEMORY_TEMPLATES.map((tpl) => (
+              <option key={tpl.label} value={tpl.label}>{tpl.label}</option>
+            ))}
+          </select>
+          <button type="button" onClick={() => handleCreateMemory()} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
+            <Plus size={14} /> New Memory
           </button>
-          {MEMORY_TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.label}
-              type="button"
-              onClick={() => handleCreateMemory(tpl)}
-              className="btn btn-secondary btn-sm"
-            >
-              + {tpl.label}
-            </button>
-          ))}
         </div>
-      </div>
+      </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 330px) minmax(0, 1fr)', gap: '16px', alignItems: 'start' }}>
+      <div className="split-workspace">
         {/* Left List */}
         <div className="card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ position: 'relative' }}>

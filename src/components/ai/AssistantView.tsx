@@ -70,17 +70,15 @@ export const AssistantView: React.FC<AssistantViewProps> = ({ onNavigateTo }) =>
   ];
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: '960px', margin: '0 auto', padding: '18px 18px 80px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+    <div className="page-shell page-shell--narrow">
+      <header className="page-header">
         <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={20} color="var(--accent)" /> Local Recall & Optional AI
-          </h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Source-grounded recall across your local records. Local AI is optional; deterministic retrieval always works offline.
+          <h1 className="page-title">Recall &amp; Assistant</h1>
+          <p className="page-subtitle">
+            Source-grounded recall across your local records. Deterministic retrieval always works offline.
           </p>
         </div>
-      </div>
+      </header>
 
       {/* Query Box */}
       <form onSubmit={handleAsk} className="card" style={{ padding: '14px', marginBottom: '14px', display: 'flex', gap: '8px' }}>
@@ -224,7 +222,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({ onNavigateTo }) =>
           </label>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', alignItems: 'center' }}>
           <input
             type="url"
             value={config.endpoint}

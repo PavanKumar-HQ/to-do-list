@@ -102,28 +102,30 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({ onNavigateTo }) => {
   };
 
   return (
-    <div className="page-wrapper" style={{ maxWidth: '1080px', margin: '0 auto', padding: '18px 18px 80px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+    <div className="page-shell">
+      <header className="page-header">
         <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Reviews & Analytics</h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+          <h1 className="page-title">Reviews</h1>
+          <p className="page-subtitle">
             Derived from real stored tasks, open loops, projects, and memories.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div className="segmented-control" role="tablist" aria-label="Review period">
           {(['daily', 'weekly', 'monthly', 'quarterly'] as const).map((c) => (
             <button
               key={c}
               type="button"
+              role="tab"
+              aria-selected={cadence === c}
               onClick={() => setCadence(c)}
-              className={`btn btn-sm ${cadence === c ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: '9999px', textTransform: 'capitalize' }}
+              className={`segmented-btn ${cadence === c ? 'is-active' : ''}`}
+              style={{ textTransform: 'capitalize' }}
             >
               {c}
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
       {/* Real Data Summary Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '16px' }}>

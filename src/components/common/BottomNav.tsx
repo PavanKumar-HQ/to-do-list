@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, CheckSquare, Target, Folder, MoreHorizontal } from 'lucide-react';
+import { Home, CheckSquare, Inbox, Brain, MoreHorizontal } from 'lucide-react';
 import { db } from '../../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { triggerHaptic } from '../../utils/haptics';
@@ -16,39 +16,38 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onOpenMoreSheet
 }) => {
   const pendingTasksCount = useLiveQuery(async () => {
-    return db.tasks.filter((t) => !t.deletedAt && t.status !== 'completed' && t.status !== 'archived').count();
+    return db.tasks.filter((t) => !t.deletedAt && t.status !== 'completed' && t.status !== 'cancelled' && t.status !== 'archived').count();
   }, []) || 0;
 
-  const habitsCount = useLiveQuery(async () => {
-    return db.habits.filter((h) => !h.deletedAt).count();
+  const pendingInboxCount = useLiveQuery(async () => {
+    return db.inbox.filter((i) => !i.deletedAt && !i.isProcessed).count();
   }, []) || 0;
 
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'goals', label: 'Habits', icon: Target, badge: habitsCount > 0 ? habitsCount : undefined },
     { id: 'tasks', label: 'Tasks', icon: CheckSquare, badge: pendingTasksCount > 0 ? pendingTasksCount : undefined },
-    { id: 'vault', label: 'Vault', icon: Folder },
+    { id: 'inbox', label: 'Inbox', icon: Inbox, badge: pendingInboxCount > 0 ? pendingInboxCount : undefined },
+    { id: 'memory', label: 'Memory', icon: Brain },
     { id: 'more', label: 'More', icon: MoreHorizontal, isMore: true }
   ];
 
   return (
     <nav
+      aria-label="Mobile navigation"
       style={{
         position: 'fixed',
         bottom: 0,
         left: 0,
         right: 0,
         height: 'calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px))',
-        background: 'var(--glass-surface)',
-        backdropFilter: 'var(--glass-blur)',
-        WebkitBackdropFilter: 'var(--glass-blur)',
-        borderTop: '1px solid var(--glass-border)',
+        background: 'var(--bg-surface)',
+        borderTop: '1px solid var(--border-subtle)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-around',
         zIndex: 800,
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        boxShadow: 'var(--glass-highlight), 0 -4px 20px rgba(0, 0, 0, 0.05)'
+        boxShadow: '0 -2px 12px rgba(0, 0, 0, 0.04)'
       }}
       className="mobile-only-nav"
     >
@@ -59,6 +58,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         return (
           <button
             key={item.id}
+            type="button"
             onClick={() => {
               triggerHaptic('selection');
               if (item.isMore && onOpenMoreSheet) {
@@ -76,8 +76,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '2px',
-              color: isActive ? 'var(--accent)' : 'var(--text-tertiary)',
-              position: 'relative',
+              color: isActive ? 'var(--accent)' : 'var(--text-muted)',
               background: 'none',
               border: 'none',
               padding: '4px 0',
@@ -87,50 +86,41 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               touchAction: 'manipulation'
             }}
             aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
           >
             <div
               style={{
                 position: 'relative',
-                width: '46px',
+                width: '44px',
                 height: '26px',
                 borderRadius: '13px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: isActive ? 'var(--accent-light)' : 'transparent',
-                transition: 'background 0.16s ease, transform 0.12s ease'
+                background: isActive ? 'var(--accent-light)' : 'transparent'
               }}
             >
-              <Icon size={19} strokeWidth={isActive ? 2.4 : 1.7} />
+              <Icon size={19} strokeWidth={isActive ? 2.2 : 1.75} />
               {item.badge !== undefined && !item.isMore && (
                 <span
                   style={{
                     position: 'absolute',
-                    top: '-3px',
-                    right: '-2px',
-                    background: item.id === 'goals' ? 'var(--accent-light)' : 'var(--accent)',
-                    color: item.id === 'goals' ? 'var(--accent)' : '#ffffff',
+                    top: '-2px',
+                    right: '0px',
+                    background: 'var(--accent)',
+                    color: '#ffffff',
                     fontSize: '9.5px',
                     fontWeight: 700,
-                    borderRadius: '10px',
-                    padding: '0.5px 5px',
-                    lineHeight: '12px',
-                    border: '1px solid var(--border-subtle)'
+                    borderRadius: '9999px',
+                    padding: '1px 5px',
+                    lineHeight: '11px'
                   }}
                 >
                   {item.badge > 99 ? '99+' : item.badge}
                 </span>
               )}
             </div>
-            <span
-              style={{
-                fontSize: '10.5px',
-                fontWeight: isActive ? 600 : 500,
-                color: isActive ? 'var(--accent)' : 'var(--text-tertiary)',
-                letterSpacing: '-0.01em',
-                transition: 'color 0.16s ease'
-              }}
-            >
+            <span style={{ fontSize: '10.5px', fontWeight: isActive ? 600 : 500, color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}>
               {item.label}
             </span>
           </button>
@@ -139,4 +129,3 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     </nav>
   );
 };
-
