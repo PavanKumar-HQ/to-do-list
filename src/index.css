@@ -92,13 +92,13 @@
    DARK THEME — WARM SLATE INK, RESTRAINED SURFACES & ACCESSIBLE CONTRAST
    ========================================================================== */
 [data-theme='dark'] {
-  --bg-app: #141418;
-  --bg-app-glow: radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
-  --bg-surface: #1B1B22;
-  --bg-surface-elevated: #23232C;
-  --bg-surface-pressed: #2C2C37;
-  --bg-subtle: #1F1F27;
-  --bg-muted: #292934;
+  --bg-app: #0E0D18;
+  --bg-app-glow: radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+  --bg-surface: #171625;
+  --bg-surface-elevated: #1E1D30;
+  --bg-surface-pressed: #26243B;
+  --bg-subtle: #1D1C2E;
+  --bg-muted: #27253D;
 
   /* Typography — Warm off-white for comfortable reading */
   --text-primary: #F3F2EE;
@@ -1485,6 +1485,13 @@ button:disabled {
   padding: 16px;
 }
 
+.bento-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 14px;
+  align-items: stretch;
+}
+
 .bento-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1513,6 +1520,7 @@ button:disabled {
 }
 
 @media (max-width: 1180px) {
+  .bento-top-grid,
   .bento-main-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1525,7 +1533,14 @@ button:disabled {
   .bento-home-shell {
     padding: 14px 12px calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px) + 20px);
   }
-  .bento-kpi-grid {
+  .bento-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.bento-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .bento-bottom-grid {

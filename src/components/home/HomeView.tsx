@@ -15,9 +15,12 @@ import {
   Zap,
   ArrowRight,
   AlertCircle,
-  Check
+  Check,
+  Lightbulb,
+  FileText,
+  CheckSquare
 } from 'lucide-react';
-import { db } from '../../db/db';
+import { db, generateId } from '../../db/db';
 import { getTodayDateString, formatDisplayDate } from '../../utils/dates';
 import { useTimeAwareGreeting } from '../../utils/greeting';
 import { useToast } from '../common/ToastContext';
@@ -98,6 +101,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   const [selectedProjectFilter, setSelectedProjectFilter] = useState<string>('all');
   const [addingInCol, setAddingInCol] = useState<TaskStatus | null>(null);
   const [inlineTaskTitle, setInlineTaskTitle] = useState('');
+
+  // Docked Quick Capture state
+  const [quickCaptureText, setQuickCaptureText] = useState('');
 
   // Docked Assistant state
   const [assistantQuery, setAssistantQuery] = useState('');
@@ -213,6 +219,26 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
     }
   };
 
+  const handleQuickCaptureCardSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = quickCaptureText.trim();
+    if (!text) {
+      onOpenQuickAdd('task');
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    await db.inbox.add({
+      id: generateId(),
+      rawText: text,
+      tags: [],
+      isProcessed: false,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    });
+    setQuickCaptureText('');
+    showToast('Captured to Inbox', { type: 'success' });
+  };
+
   const dateChipText = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -230,76 +256,91 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
   const miniNodes = (graphSnapshot?.nodes || []).slice(0, 7);
   const miniEdges = (graphSnapshot?.edges || []).slice(0, 8);
+  const featuredProject = activeProjects[0] || allProjects[0] || null;
+  const featuredProjectTasks = featuredProject ? allTasks.filter((t) => t.projectId === featuredProject.id) : [];
+  const featuredProjectDone = featuredProjectTasks.filter((t) => t.status === 'completed').length;
+  const featuredProjectPct = featuredProjectTasks.length > 0 ? Math.round((featuredProjectDone / featuredProjectTasks.length) * 100) : 0;
 
   return (
     <div className="bento-home-shell">
-      {/* 1. ATMOSPHERIC SCENIC HERO BANNER */}
-      <section
-        style={{
-          position: 'relative',
-          borderRadius: '16px',
-          overflow: 'hidden',
-          padding: '24px 26px',
-          background: 'linear-gradient(115deg, var(--bg-surface) 0%, color-mix(in srgb, var(--accent) 10%, var(--bg-surface)) 55%, color-mix(in srgb, var(--accent) 22%, var(--bg-subtle)) 100%)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-sm)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '16px',
-          minHeight: '156px'
-        }}
-      >
-        {/* Offline SVG Architectural Horizon Artwork */}
-        <svg
-          viewBox="0 0 480 180"
-          preserveAspectRatio="xMaxYMid slice"
-          aria-hidden="true"
+      {/* 1. TOP ROW: ATMOSPHERIC SCENIC HERO + DOCKED QUICK CAPTURE */}
+      <div className="bento-top-grid">
+        <section
           style={{
-            position: 'absolute',
-            right: 0,
-            top: 0,
-            height: '100%',
-            width: '55%',
-            opacity: 0.42,
-            pointerEvents: 'none'
+            position: 'relative',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            padding: '22px 24px',
+            background: 'linear-gradient(120deg, var(--bg-surface) 0%, color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) 55%, color-mix(in srgb, var(--accent) 26%, var(--bg-subtle)) 100%)',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: 'var(--shadow-sm)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '16px',
+            minHeight: '196px'
           }}
         >
-          <defs>
-            <linearGradient id="heroHill1" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.06" />
-            </linearGradient>
-          </defs>
-          <circle cx="380" cy="48" r="34" fill="var(--accent)" fillOpacity="0.14" />
-          <path d="M0 155 Q120 95 240 130 T480 105 L480 180 L0 180 Z" fill="url(#heroHill1)" />
-          <path d="M80 180 Q210 118 330 145 T480 132 L480 180 Z" fill="var(--accent)" fillOpacity="0.12" />
-          <rect x="330" y="72" width="44" height="58" rx="6" fill="var(--bg-surface)" fillOpacity="0.55" />
-          <rect x="342" y="54" width="20" height="22" rx="4" fill="var(--bg-surface)" fillOpacity="0.65" />
-          <rect x="378" y="88" width="32" height="42" rx="5" fill="var(--bg-surface)" fillOpacity="0.45" />
-        </svg>
+          {/* Offline SVG Architectural Horizon Artwork */}
+          <svg
+            viewBox="0 0 480 180"
+            preserveAspectRatio="xMaxYMid slice"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              height: '100%',
+              width: '55%',
+              opacity: 0.45,
+              pointerEvents: 'none'
+            }}
+          >
+            <defs>
+              <linearGradient id="heroHill1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.06" />
+              </linearGradient>
+            </defs>
+            <circle cx="380" cy="48" r="34" fill="var(--accent)" fillOpacity="0.16" />
+            <path d="M0 155 Q120 95 240 130 T480 105 L480 180 L0 180 Z" fill="url(#heroHill1)" />
+            <path d="M80 180 Q210 118 330 145 T480 132 L480 180 Z" fill="var(--accent)" fillOpacity="0.14" />
+            <rect x="330" y="72" width="44" height="58" rx="6" fill="var(--bg-surface)" fillOpacity="0.55" />
+            <rect x="342" y="54" width="20" height="22" rx="4" fill="var(--bg-surface)" fillOpacity="0.65" />
+            <rect x="378" y="88" width="32" height="42" rx="5" fill="var(--bg-surface)" fillOpacity="0.45" />
+          </svg>
 
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: '540px' }}>
-          <div style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '2px' }}>
-            {greeting},
-          </div>
-          <h1 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.03em', margin: '0 0 6px 0', lineHeight: 1.15 }}>
-            Let&apos;s make it count.
-          </h1>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: '0 0 16px 0' }}>
-            A focused workspace for your ideas, projects and goals.
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => onOpenQuickAdd('task')}
-              className="btn btn-primary"
-              style={{ borderRadius: '9999px', padding: '8px 16px', gap: '7px', fontSize: '13px' }}
-            >
-              <Zap size={14} />
-              <span>Quick Capture</span>
-              <kbd style={{ fontSize: '10.5px', opacity: 0.8, padding: '0 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.2)' }}>/</kbd>
-            </button>
+          <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <button
+                type="button"
+                onClick={() => setIsLifeLoadModalOpen(true)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                  background: 'rgba(24, 23, 38, 0.72)',
+                  color: '#F3F2EE',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  marginBottom: '10px'
+                }}
+              >
+                <Calendar size={12} color="#A496EE" />
+                <span>{dateChipText}</span>
+              </button>
+              <h1 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.03em', margin: '0 0 4px 0', lineHeight: 1.15 }}>
+                {greeting}
+              </h1>
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0 }}>
+                Build. Learn. Grow.
+              </p>
+            </div>
+
             <button
               type="button"
               onClick={() => setIsReviewModalOpen(true)}
@@ -309,33 +350,110 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               Daily Check-in
             </button>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => setIsLifeLoadModalOpen(true)}
+          {/* 4 Inline Hero Metric Pills */}
+          <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+            {[
+              { label: 'Today', count: todayTasks.length, screen: 'tasks', color: 'var(--info)' },
+              { label: 'Projects', count: activeProjects.length, screen: 'projects', color: 'var(--accent)' },
+              { label: 'Open Loops', count: openLoopsList.length, screen: 'loops', color: 'var(--warning)' },
+              { label: 'Knowledge', count: memoriesCount + notesCount, screen: 'memory', color: 'var(--success)' }
+            ].map((m) => (
+              <button
+                key={m.label}
+                type="button"
+                onClick={() => onNavigateTo(m.screen)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  textAlign: 'left'
+                }}
+              >
+                <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--bg-surface)', border: `1.5px solid ${m.color}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700, color: m.color }}>
+                  {m.count}
+                </span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>{m.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Right: Docked Quick Capture Card */}
+        <aside
           style={{
-            position: 'relative',
-            zIndex: 1,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            padding: '7px 12px',
-            borderRadius: '10px',
-            background: 'rgba(24, 23, 38, 0.78)',
-            color: '#F3F2EE',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            flexShrink: 0
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '16px',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '12px'
           }}
-          title="View day load assessment"
         >
-          <Calendar size={14} color="#A496EE" />
-          <span>{dateChipText}</span>
-        </button>
-      </section>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <Zap size={15} color="var(--warning)" />
+              <span>Quick Capture</span>
+            </div>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Press C</span>
+          </div>
+
+          <form onSubmit={handleQuickCaptureCardSubmit} style={{ display: 'flex', gap: '6px' }}>
+            <input
+              type="text"
+              value={quickCaptureText}
+              onChange={(e) => setQuickCaptureText(e.target.value)}
+              placeholder="What's on your mind?"
+              style={{ flex: 1, fontSize: '12.5px', padding: '8px 10px' }}
+            />
+            <button type="submit" className="btn btn-primary btn-sm" aria-label="Capture thought">
+              <ArrowRight size={14} />
+            </button>
+          </form>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+            {[
+              { label: 'Task', icon: CheckSquare, action: () => onOpenQuickAdd('task') },
+              { label: 'Note', icon: FileText, action: () => onOpenQuickAdd('note') },
+              { label: 'Project', icon: FolderKanban, action: () => onNavigateTo('projects') },
+              { label: 'Idea', icon: Lightbulb, action: () => onOpenQuickAdd('idea') }
+            ].map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <button
+                  key={tile.label}
+                  type="button"
+                  onClick={tile.action}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px',
+                    padding: '8px 4px',
+                    borderRadius: '9px',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Icon size={14} color="var(--accent)" />
+                  <span>{tile.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      </div>
 
       {/* Alerts (only when present) */}
       {missedReminders.length > 0 && (
@@ -878,42 +996,35 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
           )}
         </div>
 
-        {/* Recent Activity */}
+        {/* Project Overview */}
         <div className="editorial-panel" style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', fontWeight: 700 }}>
-              <CheckCircle2 size={15} color="var(--success)" />
-              <span>Recent Activity</span>
+              <FolderKanban size={15} color="var(--accent)" />
+              <span>{featuredProject ? `Project — ${featuredProject.title}` : 'Project Overview'}</span>
             </div>
-            <button type="button" onClick={() => onNavigateTo('reviews')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px', color: 'var(--accent)' }}>
-              View History →
+            <button type="button" onClick={() => onNavigateTo('projects')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px', color: 'var(--accent)' }}>
+              View Project →
             </button>
           </div>
-          {recentAudit.length === 0 ? (
-            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', padding: '12px 0' }}>Activity will appear as you work.</div>
+          {!featuredProject ? (
+            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', padding: '12px 0' }}>
+              No active projects yet. Start one in Projects to track progress.
+            </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-              {recentAudit.slice(0, 3).map((act) => (
-                <div
-                  key={act.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: 'var(--bg-subtle)'
-                  }}
-                >
-                  <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {act.summary}
-                  </span>
-                  <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', flexShrink: 0 }}>
-                    {act.action}
-                  </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                {featuredProject.description || featuredProject.nextAction || 'Active project workspace'}
+              </div>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                  <span>Progress ({featuredProjectDone}/{featuredProjectTasks.length} tasks)</span>
+                  <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{featuredProjectPct}%</span>
                 </div>
-              ))}
+                <div style={{ height: '6px', borderRadius: '9999px', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                  <div style={{ width: `${featuredProjectPct}%`, height: '100%', background: 'var(--accent)', borderRadius: '9999px' }} />
+                </div>
+              </div>
             </div>
           )}
         </div>
