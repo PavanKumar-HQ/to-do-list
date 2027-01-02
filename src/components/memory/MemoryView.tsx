@@ -580,11 +580,41 @@ export const MemoryView: React.FC = () => {
                     rows={12}
                     value={draftContent}
                     onChange={(e) => setDraftContent(e.target.value)}
-                    placeholder="Write in Markdown... Use [[Title]] to link memories."
+                    placeholder="Write in Markdown... Type [[ to link memories or projects."
                     className="note-content"
                     style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '13.5px', lineHeight: 1.6 }}
                   />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                  {(() => {
+                    const linkMatch = draftContent.match(/\[\[([^\[\]\n]*)$/);
+                    if (!linkMatch) return null;
+                    const q = linkMatch[1].toLowerCase().trim();
+                    const suggestions = [
+                      ...memories.filter((m) => m.id !== selectedMemory?.id).map((m) => ({ title: m.title, kind: 'Memory' })),
+                      ...projects.map((p) => ({ title: p.title, kind: 'Project' }))
+                    ]
+                      .filter((item) => !q || item.title.toLowerCase().includes(q))
+                      .slice(0, 6);
+                    if (suggestions.length === 0) return null;
+                    return (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '8px 10px', borderRadius: '8px', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', alignItems: 'center' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>Link:</span>
+                        {suggestions.map((s) => (
+                          <button
+                            key={`${s.kind}_${s.title}`}
+                            type="button"
+                            onClick={() => {
+                              setDraftContent((prev) => prev.replace(/\[\[([^\[\]\n]*)$/, `[[${s.title}]] `));
+                            }}
+                            className="btn btn-secondary btn-sm"
+                            style={{ fontSize: '11.5px', padding: '3px 8px' }}
+                          >
+                            {s.title} <span style={{ color: 'var(--text-muted)', fontSize: '10px' }}>({s.kind})</span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
                     <input type="text" value={draftSourceLabel} onChange={(e) => setDraftSourceLabel(e.target.value)} placeholder="Source label / citation" />
                     <input type="url" value={draftSourceUrl} onChange={(e) => setDraftSourceUrl(e.target.value)} placeholder="Source URL (https://...)" />
                     <input type="text" value={draftTags} onChange={(e) => setDraftTags(e.target.value)} placeholder="Tags (comma-separated)" />

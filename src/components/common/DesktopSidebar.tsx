@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Plus,
   PanelLeftClose,
@@ -33,6 +33,33 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onOpenSearch
 }) => {
   const [showMoreTools, setShowMoreTools] = useState(() => MORE_IDS.includes(currentScreen));
+  const [packs, setPacks] = useState<{ finances: boolean; familyDocs: boolean; personalVault: boolean }>(() => {
+    const defaults = { finances: true, familyDocs: true, personalVault: true };
+    try {
+      const raw = localStorage.getItem('cadence_workspace_packs');
+      return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+    } catch {
+      return defaults;
+    }
+  });
+
+  useEffect(() => {
+    const syncPacks = () => {
+      try {
+        const raw = localStorage.getItem('cadence_workspace_packs');
+        if (raw) setPacks((prev) => ({ ...prev, ...JSON.parse(raw) }));
+      } catch {}
+    };
+    window.addEventListener('cadence:packs-updated', syncPacks);
+    return () => window.removeEventListener('cadence:packs-updated', syncPacks);
+  }, []);
+
+  const visibleMoreIds = MORE_IDS.filter((id) => {
+    if (id === 'money' && !packs.finances) return false;
+    if ((id === 'family' || id === 'documents') && !packs.familyDocs) return false;
+    if (id === 'vault' && !packs.personalVault) return false;
+    return true;
+  });
 
   const pendingInboxCount = useLiveQuery(async () => {
     return db.inbox.filter((i) => !i.deletedAt && !i.isProcessed).count();
@@ -261,7 +288,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           ) : null}
           {(showMoreTools || isCollapsed) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
-              {MORE_IDS.map(renderNavRow)}
+              {visibleMoreIds.map(renderNavRow)}
             </div>
           )}
         </div>

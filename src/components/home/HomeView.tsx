@@ -11,7 +11,10 @@ import {
   AlertTriangle,
   ChevronRight,
   Pin,
-  Check
+  Check,
+  Play,
+  Pause,
+  X
 } from 'lucide-react';
 import { db, generateId } from '../../db/db';
 import {
@@ -84,6 +87,25 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   const [captureText, setCaptureText] = useState('');
   const [isSubmittingCapture, setIsSubmittingCapture] = useState(false);
   const [isPlanningDay, setIsPlanningDay] = useState(false);
+  const [focusTask, setFocusTask] = useState<TaskItem | null>(null);
+  const [focusDurationMin, setFocusDurationMin] = useState(25);
+  const [focusSecondsLeft, setFocusSecondsLeft] = useState(25 * 60);
+  const [focusRunning, setFocusRunning] = useState(false);
+
+  useEffect(() => {
+    if (!focusTask || !focusRunning) return;
+    const timer = setInterval(() => {
+      setFocusSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setFocusRunning(false);
+          showToast(`Focus session complete for "${focusTask.title}"`, { type: 'success' });
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [focusTask, focusRunning]);
 
   const [attentionData, setAttentionData] = useState<{
     attentionItems: AttentionItem[];
@@ -243,6 +265,86 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
   const todayTotalSpentMinor = todayExpenses.reduce((sum, e) => sum + e.amountMinor, 0);
   const monthlyTotalSpentMinor = monthlyExpenses.reduce((sum, e) => sum + e.amountMinor, 0);
+
+  if (focusTask) {
+    const mins = String(Math.floor(focusSecondsLeft / 60)).padStart(2, '0');
+    const secs = String(focusSecondsLeft % 60).padStart(2, '0');
+    return (
+      <div className="page-shell page-shell--narrow" style={{ paddingTop: '48px' }}>
+        <div className="editorial-panel" style={{ padding: '32px 24px', textAlign: 'center', maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--accent)' }}>
+              Focus Session
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setFocusRunning(false);
+                setFocusTask(null);
+              }}
+              className="btn btn-secondary btn-sm"
+              style={{ gap: '4px' }}
+            >
+              <X size={13} />
+              <span>Exit</span>
+            </button>
+          </div>
+
+          <h1 style={{ fontSize: '22px', fontWeight: 700, margin: 0, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+            {focusTask.title}
+          </h1>
+
+          <div style={{ fontSize: '52px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
+            {mins}:{secs}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
+            {[15, 25, 45].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setFocusRunning(false);
+                  setFocusDurationMin(m);
+                  setFocusSecondsLeft(m * 60);
+                }}
+                className={`btn btn-sm ${focusDurationMin === m ? 'btn-primary' : 'btn-secondary'}`}
+              >
+                {m}m
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setFocusRunning((r) => !r)}
+              className="btn btn-primary"
+              style={{ minWidth: '120px', gap: '6px' }}
+            >
+              {focusRunning ? <Pause size={15} /> : <Play size={15} />}
+              <span>{focusRunning ? 'Pause' : 'Start'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await TaskRepository.complete(focusTask.id);
+                setFocusRunning(false);
+                setFocusTask(null);
+                showToast('Task completed', { type: 'success' });
+                refreshAttention();
+              }}
+              className="btn btn-secondary"
+              style={{ gap: '6px' }}
+            >
+              <Check size={15} />
+              <span>Mark Complete</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="page-shell">
@@ -489,18 +591,32 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                         {item.type === 'task' && !item.isCompleted && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await TaskRepository.update(item.id, { isPinned: !item.rawItem?.isPinned });
-                              showToast(item.rawItem?.isPinned ? 'Unpinned' : 'Pinned');
-                            }}
-                            className="btn-ghost"
-                            style={{ padding: '4px', color: item.rawItem?.isPinned ? 'var(--accent)' : 'var(--text-tertiary)' }}
-                            aria-label={`Pin ${item.title}`}
-                          >
-                            <Pin size={13} />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFocusTask(item.rawItem);
+                                setFocusSecondsLeft(focusDurationMin * 60);
+                                setFocusRunning(true);
+                              }}
+                              className="btn btn-secondary btn-sm"
+                              style={{ padding: '2px 8px', fontSize: '11px', minHeight: '24px' }}
+                            >
+                              Focus
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await TaskRepository.update(item.id, { isPinned: !item.rawItem?.isPinned });
+                                showToast(item.rawItem?.isPinned ? 'Unpinned' : 'Pinned');
+                              }}
+                              className="btn-ghost"
+                              style={{ padding: '4px', color: item.rawItem?.isPinned ? 'var(--accent)' : 'var(--text-tertiary)' }}
+                              aria-label={`Pin ${item.title}`}
+                            >
+                              <Pin size={13} />
+                            </button>
+                          </>
                         )}
                         <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.time}</span>
                       </div>

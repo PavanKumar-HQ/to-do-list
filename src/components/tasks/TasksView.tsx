@@ -26,7 +26,7 @@ import {
   FolderKanban
 } from 'lucide-react';
 import { db, generateId, logAudit } from '../../db/db';
-import { getTodayDateString, getRelativeDateLabel } from '../../utils/dates';
+import { getTodayDateString, getTomorrowDateString, getRelativeDateLabel } from '../../utils/dates';
 import { useToast } from '../common/ToastContext';
 import { ContextModal } from '../common/ContextModal';
 import { checkUpcomingTasksAndNotify } from '../../services/notificationService';
@@ -597,7 +597,21 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', gap: '4px' }}>
+                      <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                        {task.status !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await TaskRepository.update(task.id, { dueDate: getTomorrowDateString() });
+                              showToast(`Deferred "${task.title}" to Tomorrow`);
+                            }}
+                            className="btn btn-secondary btn-sm"
+                            style={{ fontSize: '11px', padding: '2px 7px', minHeight: '26px' }}
+                            title="Defer to Tomorrow"
+                          >
+                            Tomorrow
+                          </button>
+                        )}
                         {task.subtasks.length > 0 && (
                           <button
                             type="button"

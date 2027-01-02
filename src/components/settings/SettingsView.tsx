@@ -113,6 +113,7 @@ export const SettingsView: React.FC = () => {
   const [isEditingName, setIsEditingName] = useState(false);
   const [isSavingName, setIsSavingName] = useState(false);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+  const [, setPacksVersion] = useState(0);
 
   useEffect(() => {
     if (settings?.displayName && !displayNameInitialized) {
@@ -811,6 +812,49 @@ export const SettingsView: React.FC = () => {
               aria-label="Reduce Motion"
               style={{ width: '18px', height: '18px', accentColor: 'var(--accent)', cursor: 'pointer' }}
             />
+          </div>
+
+          {/* Optional Workspace Packs */}
+          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              Optional Workspace Packs
+            </label>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 10px' }}>
+              Hide secondary life modules from the sidebar to keep your workspace focused.
+            </p>
+            {(() => {
+              let packs = { finances: true, familyDocs: true, personalVault: true };
+              try {
+                const raw = localStorage.getItem('cadence_workspace_packs');
+                if (raw) packs = { ...packs, ...JSON.parse(raw) };
+              } catch {}
+              const togglePack = (key: 'finances' | 'familyDocs' | 'personalVault') => {
+                const next = { ...packs, [key]: !packs[key] };
+                localStorage.setItem('cadence_workspace_packs', JSON.stringify(next));
+                window.dispatchEvent(new Event('cadence:packs-updated'));
+                setPacksVersion((v) => v + 1);
+                showToast('Workspace packs updated', { type: 'success' });
+              };
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {[
+                    { key: 'finances' as const, label: 'Money & Warranties' },
+                    { key: 'familyDocs' as const, label: 'Family Care & Documents' },
+                    { key: 'personalVault' as const, label: 'Personal Vault' }
+                  ].map((item) => (
+                    <label key={item.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '10px', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>{item.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={packs[item.key]}
+                        onChange={() => togglePack(item.key)}
+                        style={{ width: '16px', height: '16px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
