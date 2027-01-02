@@ -260,7 +260,7 @@ a:focus-visible,
   outline-offset: 2px;
 }
 
-input, textarea, select {
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
   font-family: inherit;
   font-size: 14.5px;
   color: var(--text-primary);
@@ -271,6 +271,16 @@ input, textarea, select {
   width: 100%;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 input:focus, textarea:focus, select:focus {

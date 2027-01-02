@@ -829,6 +829,11 @@ export interface BackupPayload {
     conversationLogs?: ConversationLogItem[];
     habits?: HabitItem[];
     studySubjects?: StudySubjectItem[];
+    projects?: ProjectItem[];
+    savedViews?: SavedViewItem[];
+    timeLogs?: TimeLogItem[];
+    memories?: MemoryItem[];
+    memoryVersions?: MemoryVersionItem[];
     settings?: AppSettings;
     auditHistory?: AuditHistoryEntry[];
   };
@@ -882,6 +887,11 @@ export interface BackupPreviewSummary {
     conversationLogs?: number;
     habits?: number;
     studySubjects?: number;
+    projects?: number;
+    savedViews?: number;
+    timeLogs?: number;
+    memories?: number;
+    memoryVersions?: number;
   };
 }
 

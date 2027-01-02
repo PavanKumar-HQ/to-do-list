@@ -26,5 +26,4 @@
 
 ## Known Limitations & Residual Risks
 - **Browser / Capacitor Runtime E2E**: Automated tests run against Node + `fake-indexeddb`; live browser visual/touch E2E and Android APK build (`npm run build:android`) were not executed in this session.
-- **Backup Schema v8/v9 Tables**: `backupService.ts` currently exports v1–v7 tables; extending `backupService.ts` to include `projects`, `savedViews`, `timeLogs`, `memories`, and `memoryVersions` is recommended before production backup of v9-only records.
 - **Pre-existing Lint Warnings**: 317 `oxlint` warnings remain (primarily `react-hooks/exhaustive-deps` on `useLiveQuery` arrays).

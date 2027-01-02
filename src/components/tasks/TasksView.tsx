@@ -678,7 +678,7 @@ export const TasksView: React.FC<{ onOpenQuickAdd: (type: any) => void }> = ({ o
                     <select
                       value={task.status}
                       onChange={(e) => handleMoveStatus(task, e.target.value as TaskStatus)}
-                      style={{ fontSize: '12px', padding: '4px 6px' }}
+                      style={{ fontSize: '12px', padding: '4px 6px', minWidth: '118px', whiteSpace: 'nowrap' }}
                     >
                       <option value="inbox">Inbox</option>
                       <option value="todo">Next Up</option>

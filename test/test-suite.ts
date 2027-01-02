@@ -1010,7 +1010,7 @@ async function runTestSuite() {
   console.log('\n--- 33. Backup & Restore Schema v5 Extension ---');
 
   const v5Backup = await createBackupPayload();
-  assert(v5Backup.schemaVersion === 5, 'Backup payload created with Schema Version 5');
+  assert(v5Backup.schemaVersion === 9, 'Backup payload created with Schema Version 9');
   assert(Array.isArray(v5Backup.tables.canvases), 'Backup includes canvases table');
   assert(Array.isArray(v5Backup.tables.warranties), 'Backup includes warranties table');
   assert(Array.isArray(v5Backup.tables.familyMembers), 'Backup includes familyMembers table');
@@ -1019,8 +1019,8 @@ async function runTestSuite() {
   assert(Array.isArray(v5Backup.tables.invites), 'Backup includes invites table');
 
   const preview = await validateAndPreviewBackup(JSON.stringify(v5Backup));
-  assert(preview.summary.isValid === true, 'Schema v5 backup passes cryptographic validation and preview');
-  assert(preview.summary.schemaVersion === 5, 'Preview reports schemaVersion 5');
+  assert(preview.summary.isValid === true, 'Schema v9 backup passes cryptographic validation and preview');
+  assert(preview.summary.schemaVersion === 9, 'Preview reports schemaVersion 9');
 
   // -----------------------------------------------------------------
   // 34. UPCOMING TASKS DETECTION & NOTIFICATION ENGINE
@@ -1714,6 +1714,96 @@ async function runTestSuite() {
 
   const recallMiss = await LocalAIService.ask('xyznonexistentquantumtoken999');
   assert(recallMiss.evidenceFound === false && recallMiss.citations.length === 0, 'Local recall reports missing evidence honestly without fabricating');
+
+  // -----------------------------------------------------------------
+  // 54. BACKUP & RESTORE SCHEMA v9 ROUND-TRIP & LEGACY COMPATIBILITY
+  // -----------------------------------------------------------------
+  console.log('\n--- 54. Backup & Restore Schema v9 Round-Trip & Legacy Compatibility ---');
+
+  const savedViewId = generateId();
+  await db.savedViews.add({
+    id: savedViewId,
+    name: 'Focus Board',
+    scope: 'tasks',
+    viewMode: 'board',
+    filterPriority: 'high',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  });
+
+  const timeLogId = generateId();
+  await db.timeLogs.add({
+    id: timeLogId,
+    taskId: blockerTask.id,
+    projectId: proj.id,
+    startedAt: new Date().toISOString(),
+    durationMinutes: 30,
+    createdAt: new Date().toISOString()
+  });
+
+  const v9Backup = await createBackupPayload();
+  assert(v9Backup.schemaVersion === 9, 'Backup payload uses Schema Version 9');
+  assert(Array.isArray((v9Backup.tables as any).projects) && (v9Backup.tables as any).projects.some((p: any) => p.id === proj.id), 'v9 backup includes projects');
+  assert(Array.isArray((v9Backup.tables as any).savedViews) && (v9Backup.tables as any).savedViews.some((s: any) => s.id === savedViewId), 'v9 backup includes savedViews');
+  assert(Array.isArray((v9Backup.tables as any).timeLogs) && (v9Backup.tables as any).timeLogs.some((tl: any) => tl.id === timeLogId), 'v9 backup includes timeLogs');
+  assert(Array.isArray((v9Backup.tables as any).memories) && (v9Backup.tables as any).memories.some((m: any) => m.id === coreMem.id), 'v9 backup includes memories');
+  assert(Array.isArray((v9Backup.tables as any).memoryVersions) && (v9Backup.tables as any).memoryVersions.length >= 1, 'v9 backup includes memoryVersions');
+
+  const v9Preview = await validateAndPreviewBackup(JSON.stringify(v9Backup));
+  assert(v9Preview.summary.isValid === true && (v9Preview.summary.counts as any).memories >= 1, 'v9 backup preview counts memories and validates checksum');
+
+  // Wipe v8/v9 tables then restore
+  await db.projects.clear();
+  await db.savedViews.clear();
+  await db.timeLogs.clear();
+  await db.memories.clear();
+  await db.memoryVersions.clear();
+
+  const v9Restore = await restoreFromBackup(v9Backup, 'replace');
+  assert(v9Restore.success === true, 'v9 backup restore succeeded');
+  const restoredProj = await db.projects.get(proj.id);
+  const restoredMem = await db.memories.get(coreMem.id);
+  const restoredSavedView = await db.savedViews.get(savedViewId);
+  assert(restoredProj?.title === proj.title, 'Restored project matches original');
+  assert(restoredMem?.title === coreMem.title, 'Restored memory matches original');
+  assert(restoredSavedView?.name === 'Focus Board', 'Restored savedView matches original');
+
+  // Legacy v5 backup compatibility (missing v8/v9 tables)
+  const legacyV5Payload: any = {
+    ...v9Backup,
+    schemaVersion: 5,
+    integrity: undefined,
+    tables: {
+      ...v9Backup.tables,
+      projects: undefined,
+      savedViews: undefined,
+      timeLogs: undefined,
+      memories: undefined,
+      memoryVersions: undefined
+    }
+  };
+  const legacyRestore = await restoreFromBackup(legacyV5Payload, 'merge');
+  assert(legacyRestore.success === true, 'Legacy v5 backup without v8/v9 tables restores cleanly in merge mode');
+
+  // -----------------------------------------------------------------
+  // 55. INTEGRITY SCANNER v9 DANGLING EDGE DETECTION
+  // -----------------------------------------------------------------
+  console.log('\n--- 55. Integrity Scanner v9 Dangling Edge Detection ---');
+
+  const danglingId = generateId();
+  await db.relationships.add({
+    id: danglingId,
+    sourceType: 'memory',
+    sourceId: coreMem.id,
+    targetType: 'project',
+    targetId: 'nonexistent_project_999',
+    relationshipLabel: 'belongs_to',
+    createdAt: new Date().toISOString()
+  });
+
+  const dirtyScan = await IntegrityService.scan(false);
+  assert(dirtyScan.isHealthy === false && dirtyScan.totalViolations >= 1, 'IntegrityService.scan detects dangling relationship to missing project');
+  await db.relationships.delete(danglingId);
 
   const total = passed + failed;
   console.log(`\n=====================================================`);

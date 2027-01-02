@@ -5,7 +5,7 @@ import { LIMITS, safeJsonParse } from './securityService';
 import { IntegrityService } from './integrityService';
 import { multiTabSync } from './multiTabService';
 
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 9;
 export const CURRENT_BACKUP_VERSION = 1;
 export const APP_VERSION = '1.3.0';
 export const BACKUP_FORMAT_IDENTIFIER = 'personal-life-os-backup';
@@ -158,6 +158,11 @@ export async function createBackupPayload(password?: string): Promise<BackupPayl
     conversationLogs,
     habits,
     studySubjects,
+    projects,
+    savedViews,
+    timeLogs,
+    memories,
+    memoryVersions,
     settings,
     auditHistory
   ] = await Promise.all([
@@ -201,6 +206,11 @@ export async function createBackupPayload(password?: string): Promise<BackupPayl
     db.conversationLogs.toArray(),
     db.habits.toArray(),
     db.studySubjects.toArray(),
+    db.projects.toArray(),
+    db.savedViews.toArray(),
+    db.timeLogs.toArray(),
+    db.memories.toArray(),
+    db.memoryVersions.toArray(),
     db.settings.get('current_settings'),
     db.auditHistory.toArray()
   ]);
@@ -245,7 +255,12 @@ export async function createBackupPayload(password?: string): Promise<BackupPayl
     meetingNotes.length +
     conversationLogs.length +
     habits.length +
-    studySubjects.length;
+    studySubjects.length +
+    projects.length +
+    savedViews.length +
+    timeLogs.length +
+    memories.length +
+    memoryVersions.length;
 
   const tablesData = {
     inbox,
@@ -288,6 +303,11 @@ export async function createBackupPayload(password?: string): Promise<BackupPayl
     conversationLogs,
     habits,
     studySubjects,
+    projects,
+    savedViews,
+    timeLogs,
+    memories,
+    memoryVersions,
     settings,
     auditHistory
   };
@@ -560,7 +580,12 @@ export async function validateAndPreviewBackup(fileContent: string): Promise<{
       meetingNotes: Array.isArray(t.meetingNotes) ? t.meetingNotes.length : 0,
       conversationLogs: Array.isArray(t.conversationLogs) ? t.conversationLogs.length : 0,
       habits: Array.isArray(t.habits) ? t.habits.length : 0,
-      studySubjects: Array.isArray(t.studySubjects) ? t.studySubjects.length : 0
+      studySubjects: Array.isArray(t.studySubjects) ? t.studySubjects.length : 0,
+      projects: Array.isArray(t.projects) ? t.projects.length : 0,
+      savedViews: Array.isArray(t.savedViews) ? t.savedViews.length : 0,
+      timeLogs: Array.isArray(t.timeLogs) ? t.timeLogs.length : 0,
+      memories: Array.isArray(t.memories) ? t.memories.length : 0,
+      memoryVersions: Array.isArray(t.memoryVersions) ? t.memoryVersions.length : 0
     };
 
     const totalRecords = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -635,6 +660,11 @@ async function writeTablesToDb(t: any, mode: 'replace' | 'merge') {
     db.conversationLogs,
     db.habits,
     db.studySubjects,
+    db.projects,
+    db.savedViews,
+    db.timeLogs,
+    db.memories,
+    db.memoryVersions,
     db.settings,
     db.auditHistory
   ], async () => {
@@ -680,6 +710,11 @@ async function writeTablesToDb(t: any, mode: 'replace' | 'merge') {
         db.conversationLogs.clear(),
         db.habits.clear(),
         db.studySubjects.clear(),
+        db.projects.clear(),
+        db.savedViews.clear(),
+        db.timeLogs.clear(),
+        db.memories.clear(),
+        db.memoryVersions.clear(),
         db.auditHistory.clear()
       ]);
     }
@@ -724,6 +759,11 @@ async function writeTablesToDb(t: any, mode: 'replace' | 'merge') {
     if (t.conversationLogs?.length) await db.conversationLogs.bulkPut(t.conversationLogs);
     if (t.habits?.length) await db.habits.bulkPut(t.habits);
     if (t.studySubjects?.length) await db.studySubjects.bulkPut(t.studySubjects);
+    if (t.projects?.length) await db.projects.bulkPut(t.projects);
+    if (t.savedViews?.length) await db.savedViews.bulkPut(t.savedViews);
+    if (t.timeLogs?.length) await db.timeLogs.bulkPut(t.timeLogs);
+    if (t.memories?.length) await db.memories.bulkPut(t.memories);
+    if (t.memoryVersions?.length) await db.memoryVersions.bulkPut(t.memoryVersions);
     if (t.auditHistory?.length) await db.auditHistory.bulkPut(t.auditHistory);
 
     if (t.settings) {
@@ -852,7 +892,12 @@ function getZeroCounts() {
     meetingNotes: 0,
     conversationLogs: 0,
     habits: 0,
-    studySubjects: 0
+    studySubjects: 0,
+    projects: 0,
+    savedViews: 0,
+    timeLogs: 0,
+    memories: 0,
+    memoryVersions: 0
   };
 }
 
@@ -897,6 +942,11 @@ function getZeroTables() {
     meetingNotes: [],
     conversationLogs: [],
     habits: [],
-    studySubjects: []
+    studySubjects: [],
+    projects: [],
+    savedViews: [],
+    timeLogs: [],
+    memories: [],
+    memoryVersions: []
   };
 }

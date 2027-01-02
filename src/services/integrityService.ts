@@ -40,7 +40,13 @@ export class IntegrityService {
       income,
       people,
       events,
-      inbox
+      inbox,
+      projects,
+      memories,
+      goals,
+      decisions,
+      openLoops,
+      commitments
     ] = await Promise.all([
       db.tasks.toArray(),
       db.reminders.toArray(),
@@ -52,7 +58,13 @@ export class IntegrityService {
       db.income.toArray(),
       db.people.toArray(),
       db.events.toArray(),
-      db.inbox.toArray()
+      db.inbox.toArray(),
+      db.projects.toArray(),
+      db.memories.toArray(),
+      db.goals.toArray(),
+      db.decisions.toArray(),
+      db.openLoops.toArray(),
+      db.commitments.toArray()
     ]);
 
     const attachmentIdSet = new Set(attachments.map(a => a.id));
@@ -68,6 +80,12 @@ export class IntegrityService {
         case 'expense': return expenses.some(ex => ex.id === id);
         case 'inbox': return inbox.some(i => i.id === id);
         case 'journal': return journal.some(j => j.id === id);
+        case 'project': return projects.some(p => p.id === id);
+        case 'memory': return memories.some(m => m.id === id);
+        case 'goal': return goals.some(g => g.id === id);
+        case 'decision': return decisions.some(d => d.id === id);
+        case 'open_loop': return openLoops.some(o => o.id === id);
+        case 'commitment': return commitments.some(c => c.id === id);
         default: return true;
       }
     };
