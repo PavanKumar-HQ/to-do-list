@@ -11,12 +11,10 @@ import {
   BookOpen,
   RefreshCw,
   Network,
-  Sparkles,
-  Zap,
+  Search,
   ArrowRight,
   AlertCircle,
   Check,
-  Lightbulb,
   FileText,
   CheckSquare
 } from 'lucide-react';
@@ -278,8 +276,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            gap: '16px',
-            minHeight: '196px'
+            gap: '12px',
+            minHeight: '152px'
           }}
         >
           {/* Offline SVG Architectural Horizon Artwork */}
@@ -342,45 +340,25 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsReviewModalOpen(true)}
-              className="btn btn-secondary btn-sm"
-              style={{ borderRadius: '9999px' }}
-            >
-              Daily Check-in
-            </button>
-          </div>
-
-          {/* 4 Inline Hero Metric Pills */}
-          <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
-            {[
-              { label: 'Today', count: todayTasks.length, screen: 'tasks', color: 'var(--info)' },
-              { label: 'Projects', count: activeProjects.length, screen: 'projects', color: 'var(--accent)' },
-              { label: 'Open Loops', count: openLoopsList.length, screen: 'loops', color: 'var(--warning)' },
-              { label: 'Knowledge', count: memoriesCount + notesCount, screen: 'memory', color: 'var(--success)' }
-            ].map((m) => (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
-                key={m.label}
                 type="button"
-                onClick={() => onNavigateTo(m.screen)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                  textAlign: 'left'
-                }}
+                onClick={() => onOpenQuickAdd('task')}
+                className="btn btn-primary btn-sm"
+                style={{ borderRadius: '9999px', gap: '5px' }}
               >
-                <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--bg-surface)', border: `1.5px solid ${m.color}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700, color: m.color }}>
-                  {m.count}
-                </span>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>{m.label}</span>
+                <Plus size={13} />
+                <span>New Task</span>
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setIsReviewModalOpen(true)}
+                className="btn btn-secondary btn-sm"
+                style={{ borderRadius: '9999px' }}
+              >
+                Daily Check-in
+              </button>
+            </div>
           </div>
         </section>
 
@@ -399,7 +377,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              <Zap size={15} color="var(--warning)" />
+              <Plus size={15} color="var(--accent)" />
               <span>Quick Capture</span>
             </div>
             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Press C</span>
@@ -774,7 +752,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'var(--accent)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Sparkles size={15} />
+                <Search size={14} />
               </div>
               <div>
                 <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>Cadence Assistant</div>
