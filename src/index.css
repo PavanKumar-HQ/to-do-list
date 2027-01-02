@@ -1623,13 +1623,29 @@ button:disabled {
 .home-command-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 356px;
-  gap: 20px;
+  gap: 28px;
   align-items: start;
+}
+
+.home-context-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding-left: 24px;
+  border-left: 1px solid var(--border-subtle);
 }
 
 @media (max-width: 1023px) {
   .home-command-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .home-context-rail {
+    padding-left: 0;
+    border-left: none;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
   }
 }
 

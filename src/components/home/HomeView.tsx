@@ -695,7 +695,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         <form
           onSubmit={handleQuickCaptureSubmit}
           style={{
-            flex: '1 1 380px',
+            flex: '1 1 260px',
+            width: '100%',
             maxWidth: '540px',
             display: 'flex',
             alignItems: 'center',
@@ -1166,16 +1167,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         </div>
 
         {/* RIGHT SUPPORTING REGION: Knowledge, Projects & Pulse */}
-        <aside
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-            minWidth: 0,
-            paddingLeft: '24px',
-            borderLeft: '1px solid var(--border-subtle)'
-          }}
-        >
+        <aside className="home-context-rail">
           {/* Recent Thinking */}
           <section>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
