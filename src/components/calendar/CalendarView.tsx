@@ -636,74 +636,69 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onOpenQuickAdd }) =>
                     handleItemDropOnDate(dateStr);
                   }}
                   style={{
-                    minHeight: '64px',
+                    height: '42px',
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: 'stretch',
-                    justifyContent: 'flex-start',
-                    gap: '3px',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     position: 'relative',
-                    background: isSelected ? 'var(--accent-light)' : 'var(--bg-subtle)',
-                    border: isHoveredTarget ? '1px dashed var(--accent)' : isSelected ? '1px solid var(--accent)' : isToday ? '1px solid color-mix(in srgb, var(--accent) 45%, transparent)' : '1px solid var(--border-subtle)',
-                    borderRadius: '8px',
+                    background: 'transparent',
+                    border: 'none',
                     cursor: 'pointer',
-                    padding: '5px 6px',
-                    textAlign: 'left',
-                    overflow: 'hidden'
+                    padding: '2px'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                    <span
-                      className="tabular-nums"
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: isSelected || isToday ? 700 : 500,
-                        color: isSelected || isToday ? 'var(--accent)' : 'var(--text-primary)'
-                      }}
-                    >
-                      {dayNum}
-                    </span>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '8px',
+                      background: isSelected
+                        ? 'var(--accent)'
+                        : isHoveredTarget
+                        ? 'var(--bg-surface-elevated)'
+                        : isToday
+                        ? 'var(--bg-surface-elevated)'
+                        : 'transparent',
+                      border: isHoveredTarget ? '1px dashed var(--accent)' : isToday && !isSelected ? '1px solid var(--accent)' : 'none',
+                      color: isSelected ? '#ffffff' : isToday ? 'var(--accent)' : 'var(--text-primary)',
+                      fontWeight: isSelected || isToday ? 600 : 400,
+                      fontSize: '0.8125rem'
+                    }}
+                  >
+                    <span>{dayNum}</span>
                     {hasAny && (
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent)' }} />
+                      <div style={{ display: 'flex', gap: '2px', alignItems: 'center', marginTop: '1px' }}>
+                        {dayEvents.slice(0, 3).map((ev) => {
+                          const theme = getEventTheme(ev);
+                          return (
+                            <span
+                              key={ev.id}
+                              style={{
+                                width: '4px',
+                                height: '4px',
+                                borderRadius: '50%',
+                                background: isSelected ? '#ffffff' : theme.dot
+                              }}
+                            />
+                          );
+                        })}
+                        {dayEvents.length === 0 && (
+                          <span
+                            style={{
+                              width: '3px',
+                              height: '3px',
+                              borderRadius: '50%',
+                              background: isSelected ? '#ffffff' : 'var(--text-muted)'
+                            }}
+                          />
+                        )}
+                      </div>
                     )}
-                  </div>
-                  <div className="desktop-only-label" style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '100%', minWidth: 0 }}>
-                    {dayEvents.slice(0, 1).map((ev) => (
-                      <span
-                        key={ev.id}
-                        style={{
-                          fontSize: '10.5px',
-                          padding: '1px 4px',
-                          borderRadius: '4px',
-                          background: 'var(--bg-surface)',
-                          color: 'var(--text-primary)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          borderLeft: `2px solid ${getEventTheme(ev).dot}`
-                        }}
-                      >
-                        {ev.title}
-                      </span>
-                    ))}
-                    {dayTasks.slice(0, 1).map((tk) => (
-                      <span
-                        key={tk.id}
-                        style={{
-                          fontSize: '10.5px',
-                          padding: '1px 4px',
-                          borderRadius: '4px',
-                          background: 'var(--bg-surface)',
-                          color: 'var(--text-secondary)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          borderLeft: '2px solid var(--accent)'
-                        }}
-                      >
-                        {tk.title}
-                      </span>
-                    ))}
                   </div>
                 </button>
               );

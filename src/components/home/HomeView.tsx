@@ -26,10 +26,7 @@ import {
   Headphones,
   Glasses,
   BarChart3,
-  Target,
-  Brain,
-  FolderKanban,
-  Pin
+  Target
 } from 'lucide-react';
 import { db, generateId, logAudit } from '../../db/db';
 import { getTodayDateString, getTomorrowDateString, getCurrentMonthString, formatDisplayDate } from '../../utils/dates';
@@ -129,7 +126,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   // Quick Capture inline input state
   const [captureText, setCaptureText] = useState('');
   const [isSubmittingCapture, setIsSubmittingCapture] = useState(false);
-  const [isPlanningDay, setIsPlanningDay] = useState(false);
 
   const parsedCapture = useMemo(() => {
     if (!captureText.trim()) return null;
@@ -200,32 +196,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   const openLoopsList = useLiveQuery(() => {
     return db.openLoops.filter((l) => !l.deletedAt && l.status === 'open').limit(5).toArray();
   }, []) || [];
-
-  // Active projects
-  const activeProjects = useLiveQuery(() => {
-    return db.projects.filter((p) => !p.deletedAt && p.status === 'active').limit(4).toArray();
-  }, []) || [];
-
-  // Recent memories
-  const recentMemories = useLiveQuery(() => {
-    return db.memories.filter((m) => !m.deletedAt && !m.archivedAt).reverse().limit(4).toArray();
-  }, []) || [];
-
-  // Backlog tasks available to pull into Today
-  const backlogTasks = useLiveQuery(() => {
-    return db.tasks
-      .filter((t) => !t.deletedAt && t.status !== 'completed' && t.status !== 'cancelled' && t.status !== 'archived' && t.dueDate !== todayStr)
-      .limit(8)
-      .toArray();
-  }, [todayStr]) || [];
-
-  const inProgressCount = useLiveQuery(() => {
-    return db.tasks.filter((t) => !t.deletedAt && t.status === 'in_progress').count();
-  }, []) || 0;
-
-  const inboxCount = useLiveQuery(() => {
-    return db.inbox.filter((i) => !i.deletedAt && !i.isProcessed).count();
-  }, []) || 0;
 
   // Tomorrow's items for Up Next section
   const tomorrowStr = getTomorrowDateString();
@@ -658,637 +628,1063 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
     return items;
   }, [todayEvents, todayTasks, todayReminders]);
 
-  const primaryProject = activeProjects[0] || null;
-  const primaryTask = todayTasks.find((t) => t.priority === 'high') || todayTasks[0] || null;
-  const hasAnyWorkspaceData =
-    activeProjects.length > 0 ||
-    todayTasks.length > 0 ||
-    todayEvents.length > 0 ||
-    recentMemories.length > 0 ||
-    openLoopsList.length > 0;
-
   return (
-    <div className="page-shell" style={{ maxWidth: '1320px' }}>
-      {/* Editorial Top Strip: Date + Context + Inline Command Capture */}
+    <div
+      className="page-wrapper"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '1.75rem',
+        width: '100%',
+        maxWidth: '720px',
+        margin: '0 auto',
+        boxSizing: 'border-box',
+        paddingBottom: '3rem'
+      }}
+    >
+      {/* =====================================================================
+          1. GREETING & CONTEXT HEADER
+          ===================================================================== */}
       <div
         style={{
+          paddingTop: '8px',
           display: 'flex',
-          alignItems: 'flex-end',
           justifyContent: 'space-between',
-          gap: '20px',
-          flexWrap: 'wrap',
-          paddingBottom: '18px',
-          marginBottom: '22px',
-          borderBottom: '1px solid var(--border-subtle)'
+          alignItems: 'center',
+          gap: '12px',
+          flexWrap: 'nowrap',
+          width: '100%'
         }}
       >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
-            {subtleDate || formatDisplayDate(todayStr)} · {settings?.displayName?.trim() || 'Workspace'}
-          </div>
-          <h1 className="page-title" style={{ fontSize: '24px' }}>
-            Command Center
+        <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+          <h1
+            style={{
+              fontSize: '1.75rem',
+              fontWeight: 700,
+              color: 'var(--text-primary)',
+              letterSpacing: '-0.03em',
+              margin: '0 0 6px 0',
+              lineHeight: 1.15
+            }}
+          >
+            {settings?.displayName?.trim() ? (
+              <>
+                {greeting.replace(`, ${settings.displayName.trim()}`, '')},{' '}
+                <span style={{ color: 'var(--accent)' }}>{settings.displayName.trim()}</span>
+              </>
+            ) : (
+              greeting
+            )}
           </h1>
+
+          <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+            Let&apos;s make today productive.
+          </p>
+          <div style={{ width: '44px', height: '2.5px', borderRadius: '9999px', background: 'var(--accent)', marginTop: '8px', opacity: 0.7 }} />
         </div>
 
-        {/* Inline Command-Style Capture (no card wrapper) */}
-        <form
-          onSubmit={handleQuickCaptureSubmit}
+        {/* Right Date Card — Placed sideways with text in the right empty space */}
+        <div
+          className="card"
           style={{
-            flex: '1 1 260px',
-            width: '100%',
-            maxWidth: '540px',
+            padding: '6px 12px',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            borderBottom: '1.5px solid var(--border-light)',
-            paddingBottom: '6px'
+            gap: '10px',
+            borderRadius: '12px',
+            background: 'var(--bg-surface-elevated)',
+            border: '1px solid var(--border-subtle)',
+            flexShrink: 0
           }}
         >
-          <input
-            type="text"
-            value={captureText}
-            onChange={(e) => setCaptureText(e.target.value)}
-            placeholder="Capture a task, note, reminder, or expense..."
-            disabled={isSubmittingCapture}
+          <div
             style={{
-              flex: 1,
-              minWidth: 0,
-              background: 'transparent',
-              border: 'none',
-              boxShadow: 'none',
-              padding: '4px 0',
-              fontSize: '14px',
-              color: 'var(--text-primary)'
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '8px',
+              padding: '3px 7px',
+              minWidth: '36px'
             }}
-          />
-          {parsedCapture && (
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', flexShrink: 0 }}>
-              {parsedCapture.detectedType}
-            </span>
-          )}
-          <button
-            type="submit"
-            disabled={isSubmittingCapture}
-            className="btn btn-primary btn-sm"
-            style={{ flexShrink: 0, gap: '5px', borderRadius: '7px' }}
           >
-            <Plus size={13} />
-            <span>{captureText.trim() ? 'Capture' : 'New'}</span>
-          </button>
-        </form>
+            <span style={{ fontSize: '0.625rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase' }}>
+              {new Date().toLocaleString('en-US', { month: 'short' })}
+            </span>
+            <span style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>
+              {new Date().getDate()}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {new Date().toLocaleString('en-US', { weekday: 'long' })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsLifeLoadModalOpen(true)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                fontSize: '0.6875rem',
+                color: loadStatus.color,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                marginTop: '1px'
+              }}
+              title="Click to view day load assessment"
+            >
+              <span
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  background: loadStatus.dotColor
+                }}
+              />
+              <span>{loadStatus.label}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Recovery & Arrived Future Messages */}
-      {missedReminders.length > 0 && (
-        <div style={{ marginBottom: '18px' }}>
-          <MissedRemindersBanner
-            missedItems={missedReminders}
-            onReview={() => onNavigateTo('reminders')}
-            onClear={() => setMissedReminders([])}
-          />
+      {/* =====================================================================
+          2. QUICK CAPTURE CARD (Image 2)
+          ===================================================================== */}
+      <section
+        className="card card-interactive"
+        onClick={() => onOpenQuickAdd('task')}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '15px 16px',
+          background: 'var(--bg-surface)',
+          borderRadius: '18px'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '11px',
+              background: 'var(--accent-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}
+          >
+            <CheckSquare size={18} color="var(--accent)" />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              Quick capture
+            </div>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+              What do you need to remember?
+            </div>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenQuickAdd();
+          }}
+          className="btn-ghost"
+          style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '50%',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--text-secondary)',
+            padding: 0
+          }}
+          aria-label="Add item"
+        >
+          <Plus size={18} />
+        </button>
+      </section>
+
+      {/* =====================================================================
+          CADENCE GROWTH & PERSONAL VAULT QUICK LAUNCH HUB
+          ===================================================================== */}
+      <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+          <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span>Growth, Habits & Personal Vault</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTo('goals')}
+            className="btn btn-pill"
+            style={{
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              color: 'var(--accent)',
+              background: 'var(--accent-light)',
+              borderColor: 'transparent',
+              gap: '4px'
+            }}
+          >
+            <span>Explore All</span>
+            <ChevronRight size={14} />
+          </button>
+        </div>
+
+        <div className="growth-grid-3x2">
+          {[
+            { id: 'daily', title: 'Daily', subtitle: 'Time Blocks', screen: 'goals', icon: Sun, bg: 'rgba(13, 148, 136, 0.12)', color: '#0d9488' },
+            { id: 'study', title: 'Study', subtitle: 'Syllabus', screen: 'goals', icon: GraduationCap, bg: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6' },
+            { id: 'visual', title: 'Visual', subtitle: 'Metrics', screen: 'goals', icon: BarChart3, bg: 'rgba(99, 102, 241, 0.12)', color: '#6366f1' },
+            { id: 'habits', title: 'Habits', subtitle: 'Streaks', screen: 'goals', icon: Flame, bg: 'rgba(245, 158, 11, 0.14)', color: '#ea580c' },
+            { id: 'savings', title: 'Savings', subtitle: 'Run-Rate', screen: 'goals', icon: PiggyBank, bg: 'rgba(16, 185, 129, 0.12)', color: '#10b981' },
+            { id: 'vault', title: 'Vault', subtitle: 'Where Is It?', screen: 'vault', icon: FolderSearch, bg: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6' }
+          ].map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <button
+                key={tile.id}
+                type="button"
+                className="growth-tile"
+                onClick={() => onNavigateTo(tile.screen)}
+              >
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '13px',
+                    background: tile.bg,
+                    color: tile.color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <Icon size={21} strokeWidth={2.1} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                      {tile.title}
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {tile.subtitle}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      background: 'var(--bg-subtle)',
+                      color: 'var(--text-tertiary)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}
+                  >
+                    <ArrowRight size={13} />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Missed Reminders Recovery Banner (if any) */}
+      {missedReminders.length > 0 && (
+        <MissedRemindersBanner
+          missedItems={missedReminders}
+          onReview={() => onNavigateTo('reminders')}
+          onClear={() => setMissedReminders([])}
+        />
       )}
 
+      {/* Arrived Messages from Past Self (if any) */}
       {readyFutureMessages.length > 0 && (
         <div
+          className="card"
           style={{
-            marginBottom: '18px',
-            padding: '10px 14px',
-            borderLeft: '3px solid var(--accent)',
-            background: 'var(--bg-subtle)',
+            borderLeft: '4px solid var(--accent)',
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px'
+            alignItems: 'center'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Mail size={15} color="var(--accent)" />
-            <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              Note from past self: {readyFutureMessages[0].title}
-            </span>
+            <Mail size={18} color="var(--accent)" />
+            <div>
+              <div style={{ fontSize: '0.6875rem', color: 'var(--accent)', fontWeight: 600, textTransform: 'uppercase' }}>
+                Note from past self
+              </div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {readyFutureMessages[0].title}
+              </div>
+            </div>
           </div>
           <button
-            className="btn btn-secondary btn-sm"
+            className="btn btn-primary btn-sm"
             onClick={() => setFutureModalConfig({ isOpen: true, messageToRead: readyFutureMessages[0] })}
           >
-            Open
+            Open note
           </button>
         </div>
       )}
 
-      {/* Interactive Day Pulse Strip */}
-      <div
+      {/* =====================================================================
+          2A-0. DAILY MOMENTUM RING, FOCUS SPRINT & 1-TAP HABITS
+          ===================================================================== */}
+      <MomentumCard todayStr={todayStr} onNavigateTo={onNavigateTo} />
+
+      {/* =====================================================================
+          2A. NEW YEAR KICKSTART MOTIVATION CARD
+          ===================================================================== */}
+      <section
+        className="card"
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: '10px',
-          marginBottom: '22px'
+          background: 'linear-gradient(135deg, var(--accent-light) 0%, var(--bg-surface-elevated) 65%)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '18px',
+          padding: '16px'
         }}
       >
-        <button type="button" className="pulse-chip" onClick={() => setIsPlanningDay((p) => !p)}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Today&apos;s Plan</div>
-            <div className="tabular-nums" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {todayTimelineItems.length} items
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+              <Flame size={13} />
+              <span>{newYearMotivation.targetYear} Fresh Start</span>
             </div>
-          </div>
-        </button>
-
-        <button type="button" className="pulse-chip" onClick={() => onNavigateTo('tasks')}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--info)', flexShrink: 0 }} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>In Progress</div>
-            <div className="tabular-nums" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {inProgressCount} tasks
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {newYearMotivation.headline}
             </div>
+            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '4px 0 0', lineHeight: 1.45 }}>
+              {newYearMotivation.subtext}
+            </p>
           </div>
-        </button>
+        </div>
 
-        <button type="button" className="pulse-chip" onClick={() => onNavigateTo('inbox')}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: inboxCount > 0 ? 'var(--warning)' : 'var(--success)', flexShrink: 0 }} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Inbox Triage</div>
-            <div className="tabular-nums" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {inboxCount} waiting
-            </div>
-          </div>
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'money', label: 'Build Savings', goal: `${newYearMotivation.targetYear} Emergency Fund`, habit: 'Log every expense daily' },
+            { id: 'focus', label: 'Deep Focus', goal: `Ship Key ${newYearMotivation.targetYear} Project`, habit: '45m distraction-free morning block' },
+            { id: 'health', label: 'Calm & Health', goal: `300 Active Days in ${newYearMotivation.targetYear}`, habit: '20m walk & evening reflection' }
+          ].map((pack) => (
+            <button
+              key={pack.id}
+              type="button"
+              disabled={starterApplying !== null}
+              onClick={() => handleApplyStarterPack(pack.id, pack.goal, pack.habit)}
+              className="btn btn-pill"
+              style={{ fontSize: '12px', fontWeight: 600 }}
+            >
+              <Plus size={13} color="var(--accent)" />
+              <span>{starterApplying === pack.id ? 'Adding...' : pack.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
-        <button type="button" className="pulse-chip" onClick={() => onNavigateTo('loops')}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: openLoopsList.length > 0 ? 'var(--warning)' : 'var(--success)', flexShrink: 0 }} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Open Loops</div>
-            <div className="tabular-nums" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {openLoopsList.length} active
-            </div>
-          </div>
-        </button>
-      </div>
-
-      {/* Asymmetric Spatial Workspace: Primary Execution + Supporting Knowledge Rail */}
-      <div className="home-command-grid" style={{ gap: '32px' }}>
-        {/* LEFT PRIMARY REGION */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '28px', minWidth: 0 }}>
-          {/* 1. CURRENT FOCUS */}
-          <section>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                Current Focus
+      {/* =====================================================================
+          2B. 60-SECOND MORNING RITUAL & EXPIRY RADAR
+          ===================================================================== */}
+      {morningTopThree.length > 0 && (
+        <section
+          className="card"
+          style={{
+            background: 'var(--bg-surface-elevated)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '16px',
+            padding: '16px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sun size={16} color="var(--accent)" />
+              <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Morning Ritual · Top 3
               </span>
+            </div>
+            {allTopThreeLocked ? (
+              <span className="badge badge-success">Locked for Today</span>
+            ) : (
               <button
                 type="button"
-                onClick={() => setIsLifeLoadModalOpen(true)}
+                onClick={handleLockMorningTopThree}
+                className="btn btn-primary btn-sm"
+                style={{ fontSize: '12px', padding: '4px 12px', borderRadius: 'var(--radius-full)' }}
+              >
+                Lock Top 3 for Today
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {morningTopThree.map((task, idx) => (
+              <button
+                key={task.id}
+                type="button"
+                onClick={() => setSelectedDetail({ type: 'task', data: task })}
                 style={{
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 0,
-                  fontSize: '12px',
-                  fontWeight: 500,
-                  color: loadStatus.color,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
-                  gap: '5px'
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  padding: '8px 10px',
+                  borderRadius: '10px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  width: '100%'
                 }}
               >
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: loadStatus.dotColor }} />
-                <span>{loadStatus.label}</span>
+                <span style={{ fontSize: '13px', fontWeight: 500 }}>
+                  {idx + 1}. {task.title}
+                </span>
+                {task.isPinned && (
+                  <span style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: 600 }}>Pinned</span>
+                )}
               </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {expiryAlerts.length > 0 && (
+        <section
+          className="card"
+          style={{
+            background: 'var(--bg-surface-elevated)',
+            border: '1px solid var(--warning-border)',
+            borderRadius: '16px',
+            padding: '16px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ShieldCheck size={16} color="var(--warning)" />
+              <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Expiry & Renewal Radar ({expiryAlerts.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTo(expiryAlerts[0].entityType === 'warranty' ? 'money' : 'documents')}
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: '12px' }}
+            >
+              Review
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {expiryAlerts.slice(0, 3).map((alert) => (
+              <div
+                key={alert.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '12.5px',
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  background: 'var(--bg-surface)'
+                }}
+              >
+                <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{alert.title}</span>
+                <span className={`badge ${alert.urgency === 'expired' ? 'badge-danger' : 'badge-warning'}`}>
+                  {alert.daysRemaining < 0 ? 'Expired' : `${alert.daysRemaining}d left`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================================
+          3. WORTH YOUR ATTENTION (Image 2)
+          ===================================================================== */}
+      <section
+        className="card"
+        style={{
+          background: 'var(--bg-surface-elevated)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '16px',
+          padding: '16px'
+        }}
+      >
+        <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
+          Worth your attention
+        </div>
+
+        {loadingAttention ? (
+          <div style={{ padding: '8px 0', color: 'var(--text-muted)', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ActivityBars />
+            <span>Checking commitments...</span>
+          </div>
+        ) : attentionData.attentionItems.length === 0 ? (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '16px' }}>
+              <div
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '50%',
+                  background: 'var(--success-light)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  marginTop: '1px'
+                }}
+              >
+                <CheckCircle2 size={16} color="var(--success)" />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  You're clear.
+                </div>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                  Nothing urgent needs your attention right now.
+                </div>
+              </div>
             </div>
 
-            {primaryProject ? (
+            {/* 3 Metric Columns: Commitments, Waiting, Deadlines */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
               <div
                 style={{
-                  padding: '18px 20px',
-                  background: 'var(--bg-surface)',
-                  borderLeft: `3px solid ${primaryProject.color || 'var(--accent)'}`,
-                  borderTop: '1px solid var(--border-subtle)',
-                  borderRight: '1px solid var(--border-subtle)',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  borderRadius: '0 10px 10px 0',
                   display: 'flex',
-                  justifyContent: 'space-between',
                   alignItems: 'center',
-                  gap: '16px',
-                  flexWrap: 'wrap'
-                }}
-              >
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Active Project
-                  </div>
-                  <h2 style={{ margin: '3px 0 4px', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {primaryProject.title}
-                  </h2>
-                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
-                    {primaryProject.nextAction
-                      ? `Next step: ${primaryProject.nextAction}`
-                      : primaryProject.description || 'Open project workspace to review milestones and linked tasks.'}
-                  </p>
-                </div>
-                <button type="button" onClick={() => onNavigateTo('projects')} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
-                  <span>Continue</span>
-                  <ArrowRight size={13} />
-                </button>
-              </div>
-            ) : primaryTask ? (
-              <div
-                style={{
-                  padding: '18px 20px',
+                  gap: '8px',
+                  padding: '8px 10px',
                   background: 'var(--bg-surface)',
-                  borderLeft: '3px solid var(--accent)',
-                  borderTop: '1px solid var(--border-subtle)',
-                  borderRight: '1px solid var(--border-subtle)',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  borderRadius: '0 10px 10px 0',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '16px',
-                  flexWrap: 'wrap'
-                }}
-              >
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Priority Task {primaryTask.dueDate ? `· Due ${formatDisplayDate(primaryTask.dueDate)}` : ''}
-                  </div>
-                  <h2 style={{ margin: '3px 0 4px', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {primaryTask.title}
-                  </h2>
-                  {primaryTask.description && (
-                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{primaryTask.description}</p>
-                  )}
-                </div>
-                <button type="button" onClick={() => onNavigateTo('tasks')} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
-                  <span>Open Tasks</span>
-                  <ArrowRight size={13} />
-                </button>
-              </div>
-            ) : (
-              <div
-                style={{
-                  padding: '22px 20px',
-                  background: 'var(--bg-subtle)',
                   borderRadius: '10px',
                   border: '1px solid var(--border-subtle)'
                 }}
               >
-                <h2 style={{ margin: '0 0 6px', fontSize: '17px', fontWeight: 650, color: 'var(--text-primary)' }}>
-                  Your workspace is ready.
-                </h2>
-                <p style={{ margin: '0 0 14px', fontSize: '13.5px', color: 'var(--text-muted)', maxWidth: '520px', lineHeight: 1.5 }}>
-                  Start by creating a project, capturing a priority task, or writing your first memory. Everything you connect appears across Tasks, Knowledge, and the Graph.
-                </p>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={() => onNavigateTo('projects')} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
-                    <FolderKanban size={13} /> New Project
-                  </button>
-                  <button type="button" onClick={() => onOpenQuickAdd('task')} className="btn btn-secondary btn-sm" style={{ gap: '5px' }}>
-                    <Plus size={13} /> New Task
-                  </button>
-                  <button type="button" onClick={() => onNavigateTo('memory')} className="btn btn-secondary btn-sm" style={{ gap: '5px' }}>
-                    <Brain size={13} /> Open Knowledge
-                  </button>
+                <CheckCircle2 size={16} color="var(--success)" />
+                <div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>
+                    {counts.commitments}
+                  </div>
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Commitments
+                  </div>
                 </div>
               </div>
-            )}
-          </section>
 
-          {/* 2. NEEDS ATTENTION (only rendered when real attention items exist) */}
-          {attentionData.attentionItems.length > 0 && (
-            <section>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                  Needs Attention ({attentionData.attentionItems.length})
-                </span>
-              </div>
-              <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                {attentionData.attentionItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleAttentionAction(item, 'open_context')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '10px 4px',
-                      background: 'transparent',
-                      border: 'none',
-                      borderBottom: '1px solid var(--border-subtle)',
-                      cursor: 'pointer',
-                      gap: '10px'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                      <AlertTriangle size={14} color="var(--warning)" style={{ flexShrink: 0 }} />
-                      <span style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text-primary)' }}>{item.title}</span>
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>— {item.reason}</span>
-                    </div>
-                    <ChevronRight size={14} color="var(--text-tertiary)" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* 3. TODAY'S EXECUTION & SCHEDULE (interactive rows + Plan My Day backlog picker) */}
-          <section>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                Today ({todayTimelineItems.length})
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsPlanningDay((p) => !p)}
-                  className={`btn btn-sm ${isPlanningDay ? 'btn-primary' : 'btn-secondary'}`}
-                  style={{ fontSize: '11.5px', padding: '3px 9px' }}
-                >
-                  {isPlanningDay ? 'Done Planning' : `Plan from Backlog (${backlogTasks.length})`}
-                </button>
-                <button type="button" onClick={() => onOpenQuickAdd('event')} className="btn-ghost" style={{ fontSize: '12px', padding: '2px 6px' }}>
-                  + Event
-                </button>
-              </div>
-            </div>
-
-            {isPlanningDay && (
-              <div className="editorial-panel" style={{ padding: '12px', marginBottom: '12px', background: 'var(--bg-subtle)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 650, color: 'var(--text-primary)' }}>
-                    Pull tasks into Today
-                  </span>
-                  <button type="button" onClick={() => onOpenQuickAdd('task')} className="btn-ghost" style={{ fontSize: '11.5px', padding: '2px 6px' }}>
-                    + New Task
-                  </button>
-                </div>
-                {backlogTasks.length === 0 ? (
-                  <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                    No backlog tasks available. Create a task or capture one above.
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '8px 10px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)'
+                }}
+              >
+                <Clock size={16} color="#38bdf8" />
+                <div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>
+                    {counts.waiting}
                   </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {backlogTasks.map((bt) => (
-                      <div key={bt.id} className="interactive-row" style={{ background: 'var(--bg-surface)', padding: '7px 10px' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {bt.title}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await TaskRepository.update(bt.id, { dueDate: todayStr });
-                            showToast(`Scheduled "${bt.title}" for Today`, { type: 'success' });
-                            refreshAttention();
-                          }}
-                          className="btn btn-secondary btn-sm"
-                          style={{ fontSize: '11.5px', flexShrink: 0 }}
-                        >
-                          + Today
-                        </button>
-                      </div>
-                    ))}
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Waiting
                   </div>
-                )}
-              </div>
-            )}
-
-            {todayTimelineItems.length === 0 ? (
-              <div style={{ padding: '14px 0', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)', fontSize: '13px', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span>No tasks or events scheduled for today.</span>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  {backlogTasks.length > 0 && (
-                    <button type="button" onClick={() => setIsPlanningDay(true)} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', fontSize: '12.5px' }}>
-                      Pick from backlog
-                    </button>
-                  )}
-                  <button type="button" onClick={() => onOpenQuickAdd('task')} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', fontSize: '12.5px' }}>
-                    + Schedule task
-                  </button>
                 </div>
               </div>
-            ) : (
-              <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                {todayTimelineItems.map((item) => (
-                  <div
-                    key={`${item.type}_${item.id}`}
-                    className="interactive-row"
-                    style={{
-                      borderRadius: 0,
-                      borderBottom: '1px solid var(--border-subtle)',
-                      padding: '9px 4px'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                      {item.type === 'task' ? (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await TaskRepository.update(item.id, { status: item.isCompleted ? 'todo' : 'completed' });
-                            refreshAttention();
-                          }}
-                          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: item.isCompleted ? 'var(--success)' : 'var(--text-muted)', display: 'flex' }}
-                          aria-label={`Toggle ${item.title}`}
-                        >
-                          {item.isCompleted ? <CheckSquare size={15} /> : <Square size={15} />}
-                        </button>
-                      ) : (
-                        <Calendar size={14} color="var(--accent)" style={{ flexShrink: 0 }} />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDetail({ type: item.type, data: item.rawItem })}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                          minWidth: 0,
-                          flex: 1,
-                          fontSize: '13.5px',
-                          fontWeight: 500,
-                          color: item.isCompleted ? 'var(--text-muted)' : 'var(--text-primary)',
-                          textDecoration: item.isCompleted ? 'line-through' : 'none',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {item.title}
-                      </button>
-                    </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                      {item.type === 'task' && !item.isCompleted && (
-                        <div className="row-actions">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await TaskRepository.update(item.id, { isPinned: !item.rawItem?.isPinned });
-                              showToast(item.rawItem?.isPinned ? 'Unpinned from Focus' : 'Pinned to Focus');
-                            }}
-                            className="btn-ghost"
-                            style={{ padding: '3px 6px', fontSize: '11px', color: item.rawItem?.isPinned ? 'var(--accent)' : 'var(--text-muted)' }}
-                            title="Pin to Focus"
-                            aria-label={`Pin ${item.title}`}
-                          >
-                            <Pin size={12} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await TaskRepository.update(item.id, { dueDate: tomorrowStr });
-                              showToast(`Moved "${item.title}" to Tomorrow`);
-                              refreshAttention();
-                            }}
-                            className="btn-ghost"
-                            style={{ padding: '3px 6px', fontSize: '11px', color: 'var(--text-muted)' }}
-                            title="Defer to Tomorrow"
-                          >
-                            Tomorrow →
-                          </button>
-                        </div>
-                      )}
-                      <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        {item.time}
-                      </span>
-                    </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '8px 10px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)'
+                }}
+              >
+                <AlertTriangle size={16} color="#f97316" />
+                <div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>
+                    {counts.deadlines}
                   </div>
-                ))}
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Deadlines
+                  </div>
+                </div>
               </div>
-            )}
-          </section>
-        </div>
-
-        {/* RIGHT SUPPORTING REGION: Knowledge, Projects & Pulse */}
-        <aside className="home-context-rail">
-          {/* Recent Thinking */}
-          <section>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                Recent Thinking
-              </span>
-              <button type="button" onClick={() => onNavigateTo('memory')} className="btn-ghost" style={{ fontSize: '12px', padding: '2px 6px' }}>
-                Knowledge →
-              </button>
             </div>
-            {recentMemories.length === 0 ? (
-              <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                No memories or notes yet. Capture decisions, research, or reflections in{' '}
-                <button type="button" onClick={() => onNavigateTo('memory')} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
-                  Knowledge
-                </button>.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {recentMemories.map((mem) => (
-                  <button
-                    key={mem.id}
-                    type="button"
-                    onClick={() => onNavigateTo('memory')}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-start',
-                      width: '100%',
-                      padding: '8px 0',
-                      background: 'transparent',
-                      border: 'none',
-                      borderBottom: '1px solid var(--border-subtle)',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      gap: '2px'
-                    }}
-                  >
-                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {mem.title}
-                    </span>
-                    <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                      {mem.category} · {formatDisplayDate(mem.updatedAt)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Open Loops & Commitments */}
-          <section>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                Open Loops &amp; Commitments
-              </span>
-              <button type="button" onClick={() => onNavigateTo('loops')} className="btn-ghost" style={{ fontSize: '12px', padding: '2px 6px' }}>
-                View →
-              </button>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: openLoopsList.length > 0 ? '8px' : 0 }}>
-              <span><strong>{counts.commitments}</strong> commitments</span>
-              <span><strong>{counts.waiting}</strong> waiting</span>
-              <span><strong>{counts.deadlines}</strong> deadlines</span>
-            </div>
-            {openLoopsList.slice(0, 3).map((loop) => (
-              <button
-                key={loop.id}
-                type="button"
-                onClick={() => setSelectedDetail({ type: 'loop', data: loop })}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {attentionData.attentionItems.map((item) => (
+              <div
+                key={item.id}
+                onClick={() => handleAttentionAction(item, 'open_context')}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  width: '100%',
-                  padding: '6px 0',
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  color: 'var(--text-primary)'
+                  padding: '10px 12px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)',
+                  cursor: 'pointer'
                 }}
               >
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{loop.title}</span>
-                <ChevronRight size={13} color="var(--text-tertiary)" />
-              </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '8px',
+                      background: 'rgba(249, 115, 22, 0.15)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}
+                  >
+                    <AlertTriangle size={15} color="#f97316" />
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {item.title}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1px' }}>
+                      {item.reason}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight size={16} color="var(--text-tertiary)" />
+              </div>
             ))}
-          </section>
+          </div>
+        )}
+      </section>
 
-          {/* Tomorrow & Financial Pulse */}
-          <section style={{ paddingTop: '14px', borderTop: '1px solid var(--border-subtle)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Tomorrow: {upNextItems.length > 0 ? `${upNextItems.length} scheduled` : 'Clear'}
-              </span>
-              <button type="button" onClick={() => onNavigateTo('calendar')} className="btn-ghost" style={{ fontSize: '12px', padding: '2px 6px' }}>
-                Calendar
-              </button>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Spend: {formatMoney(todayTotalSpentMinor, currencySymbol)} today · {formatMoney(monthlyTotalSpentMinor, currencySymbol)} month
-              </span>
-              <button type="button" onClick={() => onNavigateTo('money')} className="btn-ghost" style={{ fontSize: '12px', padding: '2px 6px' }}>
-                Money
-              </button>
-            </div>
-          </section>
+      {/* =====================================================================
+          4. TODAY SCHEDULE (Image 2)
+          ===================================================================== */}
+      <section
+        className="card"
+        style={{
+          background: 'var(--bg-surface-elevated)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '16px',
+          padding: '16px'
+        }}
+      >
+        <div
+          onClick={() => onNavigateTo('calendar')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '12px',
+            cursor: 'pointer'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              Today
+            </span>
+            <button
+              type="button"
+              onClick={async (e) => {
+                e.stopPropagation();
+                try {
+                  const res = await checkUpcomingTasksAndNotify(true);
+                  if (res.tasks.length === 0) {
+                    showToast('No upcoming tasks for today', { type: 'info' });
+                  } else {
+                    showToast(`Checked upcoming tasks: ${res.count} tasks found`, { type: 'success' });
+                  }
+                } catch {
+                  showToast('Error checking upcoming tasks', { type: 'error' });
+                }
+              }}
+              className="btn-ghost btn-sm"
+              style={{
+                padding: '3px 8px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: '11px',
+                fontWeight: 500,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-secondary)'
+              }}
+              title="Check upcoming tasks and pass notification"
+            >
+              <Bell size={11} />
+              <span>Check Upcoming</span>
+            </button>
+          </div>
+          <ChevronRight size={16} color="var(--text-tertiary)" />
+        </div>
 
-          {/* Quick Review Action (only when data exists) */}
-          {hasAnyWorkspaceData && (
-            <div style={{ paddingTop: '8px' }}>
-              <button type="button" onClick={() => setIsReviewModalOpen(true)} className="btn btn-secondary btn-sm" style={{ width: '100%' }}>
-                Daily Check-in &amp; Review
+        {todayTimelineItems.length === 0 ? (
+          <div>
+            <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '14px' }}>
+              Your day is open.
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => onOpenQuickAdd('task')}
+                className="btn btn-secondary"
+                style={{
+                  padding: '10px',
+                  borderRadius: '10px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
+                }}
+              >
+                <Plus size={15} />
+                <span>Add task</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenQuickAdd('event')}
+                className="btn btn-secondary"
+                style={{
+                  padding: '10px',
+                  borderRadius: '10px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
+                }}
+              >
+                <Plus size={15} />
+                <span>Add event</span>
               </button>
             </div>
-          )}
-        </aside>
-      </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {todayTimelineItems.map((item) => (
+              <div
+                key={`${item.type}_${item.id}`}
+                onClick={() => setSelectedDetail({ type: item.type, data: item.rawItem })}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 12px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)',
+                  cursor: 'pointer',
+                  transition: 'background 0.12s ease'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
+                  <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)', width: '48px', flexShrink: 0 }}>
+                    {item.time}
+                  </span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)', textDecoration: item.isCompleted ? 'line-through' : 'none' }}>
+                      {item.title}
+                    </div>
+                    {item.subtitle && (
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1px' }}>
+                        {item.subtitle}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight size={16} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* =====================================================================
+          5. OPEN LOOPS (Image 2)
+          ===================================================================== */}
+      <section
+        className="card"
+        style={{
+          background: 'var(--bg-surface-elevated)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '16px',
+          padding: '16px'
+        }}
+      >
+        <div
+          onClick={() => onNavigateTo('loops')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '12px',
+            cursor: 'pointer'
+          }}
+        >
+          <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+            Open loops
+          </div>
+          <ChevronRight size={16} color="var(--text-tertiary)" />
+        </div>
+
+        {openLoopsList.length === 0 ? (
+          <div>
+            <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '14px' }}>
+              Nothing unresolved right now.
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenQuickAdd('followup')}
+              className="btn btn-secondary"
+              style={{
+                width: '100%',
+                padding: '10px',
+                borderRadius: '10px',
+                fontSize: '0.8125rem',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px'
+              }}
+            >
+              <Plus size={15} />
+              <span>Add something you're waiting for</span>
+            </button>
+          </div>
+        ) : (
+          <div
+            onClick={() => onNavigateTo('loops')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '10px 12px',
+              background: 'var(--bg-surface)',
+              borderRadius: '10px',
+              border: '1px solid var(--border-subtle)',
+              cursor: 'pointer'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '8px',
+                  background: 'rgba(168, 85, 247, 0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <RotateCcw size={15} color="#a855f7" />
+              </div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {openLoopsList.length} things you're waiting on
+              </div>
+            </div>
+            <ChevronRight size={16} color="var(--text-tertiary)" />
+          </div>
+        )}
+      </section>
+
+      {/* =====================================================================
+          6. MONEY (Image 2)
+          ===================================================================== */}
+      <section
+        className="card"
+        style={{
+          background: 'var(--bg-surface-elevated)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '16px',
+          padding: '16px'
+        }}
+      >
+        <div
+          onClick={() => onNavigateTo('money')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '12px',
+            cursor: 'pointer'
+          }}
+        >
+          <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+            Money
+          </div>
+          <ChevronRight size={16} color="var(--text-tertiary)" />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '12px' }}>
+          <div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {formatMoney(todayTotalSpentMinor, currencySymbol)} today
+            </div>
+          </div>
+          <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+            {formatMoney(monthlyTotalSpentMinor, currencySymbol)} this month
+          </div>
+        </div>
+
+        {todayExpenses.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
+            {todayExpenses.slice(0, 3).map((exp) => (
+              <span
+                key={exp.id}
+                style={{
+                  fontSize: '0.75rem',
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-secondary)'
+                }}
+              >
+                {exp.category} · {formatMoney(exp.amountMinor, currencySymbol)}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => onNavigateTo('money')}
+          className="btn btn-secondary"
+          style={{
+            width: '100%',
+            padding: '10px',
+            borderRadius: '10px',
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px'
+          }}
+        >
+          <span>View money</span>
+          <ChevronRight size={14} />
+        </button>
+      </section>
+
+      {/* =====================================================================
+          8. UP NEXT
+          ===================================================================== */}
+      <section className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <Calendar size={15} color="var(--accent)" />
+            <span>Up Next</span>
+          </div>
+          <span className="badge badge-neutral">Tomorrow</span>
+        </div>
+
+        <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+          {upNextItems.length > 0 ? `${upNextItems.length} scheduled` : 'Clear schedule'}
+        </div>
+
+        {upNextItems.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
+            {upNextItems.slice(0, 3).map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  fontSize: '0.8125rem',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '6px 10px',
+                  background: 'var(--bg-surface-elevated)',
+                  borderRadius: '6px'
+                }}
+              >
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {item.title}
+                </span>
+                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>{item.type}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* =====================================================================
+          8. RECENT ACTIVITY — ONLY DISPLAYED WHEN REAL USER DATA EXISTS
+          ===================================================================== */}
+      {recentActivities.length > 0 && (
+        <section className="card">
+          <div className="card-header">
+            <div className="card-title">
+              <Clock size={15} color="var(--text-muted)" />
+              <span>Recently added</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {recentActivities.map((act) => (
+              <div
+                key={`${act.type}_${act.id}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 12px',
+                  background: 'var(--bg-surface-elevated)',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-subtle)'
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1, paddingRight: '8px' }}>
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--accent)', fontWeight: 600 }}>
+                    {act.type}
+                  </div>
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {act.title} {act.detail ? `· ${act.detail}` : ''}
+                  </div>
+                </div>
+                <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', flexShrink: 0 }}>
+                  {formatRelativeTime(act.timestamp)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Modals */}
       <LifeLoadExplanationModal

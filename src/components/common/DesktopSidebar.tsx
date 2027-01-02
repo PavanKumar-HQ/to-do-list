@@ -1,15 +1,34 @@
 import React from 'react';
 import {
+  Home,
+  Inbox,
+  CheckSquare,
+  Calendar,
+  FileText,
+  Wallet,
+  BookOpen,
+  ListTodo,
+  Target,
+  Settings,
+  Trash2,
   Plus,
+  Heart,
+  FolderLock,
+  FolderSearch,
+  Bell,
   Share2,
   PanelLeftClose,
   PanelLeftOpen,
-  Search
+  Search,
+  FolderKanban,
+  Brain,
+  Network,
+  ClipboardCheck,
+  Sparkles
 } from 'lucide-react';
 import { db } from '../../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CadenceLogo } from './CadenceLogo';
-import { NAV_GROUPS, NAV_ITEMS_BY_ID } from '../../config/navigation';
 
 interface DesktopSidebarProps {
   currentScreen: string;
@@ -18,6 +37,37 @@ interface DesktopSidebarProps {
   onOpenSearch?: () => void;
   onOpenInvite?: () => void;
 }
+
+interface NavItem {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ size?: number }>;
+  badge?: number;
+}
+
+const SCREEN_LABELS: Record<string, string> = {
+  home: 'Home',
+  inbox: 'Universal Inbox',
+  tasks: 'Tasks',
+  projects: 'Projects',
+  calendar: 'Calendar',
+  reminders: 'Reminders',
+  goals: 'Goals & Habits',
+  memory: 'Memory Vault',
+  graph: 'Knowledge Graph',
+  assistant: 'Local Recall & AI',
+  notes: 'Notes & Ideas',
+  journal: 'Daily Journal',
+  vault: 'Vault',
+  loops: 'Open Loops',
+  reviews: 'Reviews',
+  family: 'Family Care',
+  money: 'Money & Warranties',
+  documents: 'Documents',
+  lists: 'Lists',
+  trash: 'Trash',
+  settings: 'Settings'
+};
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   currentScreen,
@@ -32,7 +82,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
   const pendingTasksCount = useLiveQuery(async () => {
     return db.tasks
-      .filter((t) => !t.deletedAt && t.status !== 'completed' && t.status !== 'cancelled' && t.status !== 'archived')
+      .filter((t) => !t.deletedAt && t.status !== 'completed' && t.status !== 'archived')
       .count();
   }, []) || 0;
 
@@ -41,9 +91,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   }, []);
 
   const isCollapsed = Boolean(settings?.sidebarCollapsed);
-  const recentScreens = (settings?.recentScreens || [])
-    .filter((s) => s !== currentScreen && NAV_ITEMS_BY_ID[s])
-    .slice(0, 3);
+  const recentScreens = (settings?.recentScreens || []).filter((s) => s !== currentScreen && SCREEN_LABELS[s]).slice(0, 3);
 
   const handleToggleCollapse = async () => {
     await db.settings.update('current_settings', {
@@ -51,16 +99,120 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     });
   };
 
-  const getBadge = (badgeKey?: 'inbox' | 'tasks') => {
-    if (badgeKey === 'inbox') return pendingInboxCount;
-    if (badgeKey === 'tasks') return pendingTasksCount;
-    return 0;
-  };
+  const commandNav: NavItem[] = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'inbox', label: 'Universal Inbox', icon: Inbox, badge: pendingInboxCount }
+  ];
+
+  const executionNav: NavItem[] = [
+    { id: 'tasks', label: 'Tasks', icon: CheckSquare, badge: pendingTasksCount },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
+    { id: 'calendar', label: 'Calendar', icon: Calendar },
+    { id: 'reminders', label: 'Reminders', icon: Bell },
+    { id: 'goals', label: 'Goals & Habits', icon: Target },
+    { id: 'lists', label: 'Lists & Checklists', icon: ListTodo }
+  ];
+
+  const memoryNav: NavItem[] = [
+    { id: 'memory', label: 'Memory Vault', icon: Brain },
+    { id: 'graph', label: 'Knowledge Graph', icon: Network },
+    { id: 'assistant', label: 'Local Recall & AI', icon: Sparkles },
+    { id: 'notes', label: 'Notes & Ideas', icon: FileText },
+    { id: 'journal', label: 'Daily Journal', icon: BookOpen },
+    { id: 'vault', label: 'Vault', icon: FolderSearch }
+  ];
+
+  const pulseNav: NavItem[] = [
+    { id: 'reviews', label: 'Reviews & Analytics', icon: ClipboardCheck },
+    { id: 'loops', label: 'Open Loops', icon: ListTodo },
+    { id: 'family', label: 'Family Care', icon: Heart },
+    { id: 'money', label: 'Money & Warranties', icon: Wallet },
+    { id: 'documents', label: 'Documents Archive', icon: FolderLock }
+  ];
+
+  const systemNav: NavItem[] = [
+    { id: 'trash', label: 'Trash', icon: Trash2 },
+    { id: 'settings', label: 'Settings & Backups', icon: Settings }
+  ];
+
+  const renderNavGroup = (title: string, items: NavItem[]) => (
+    <div style={{ marginBottom: isCollapsed ? '8px' : '12px' }}>
+      {!isCollapsed && (
+        <div
+          style={{
+            padding: '4px 10px',
+            fontSize: '10.5px',
+            fontWeight: 700,
+            color: 'var(--text-tertiary)',
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase'
+          }}
+        >
+          {title}
+        </div>
+      )}
+      {items.map((item) => {
+        const Icon = item.icon;
+        const isActive = currentScreen === item.id;
+        return (
+          <button
+            key={item.id}
+            onClick={() => onSelectScreen(item.id)}
+            title={item.label}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              padding: isCollapsed ? '9px' : '7px 10px',
+              borderRadius: '9px',
+              color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
+              background: isActive ? 'var(--accent-light)' : 'transparent',
+              border: isActive
+                ? '1px solid color-mix(in srgb, var(--accent) 24%, transparent)'
+                : '1px solid transparent',
+              fontWeight: isActive ? 600 : 500,
+              fontSize: '13.5px',
+              textAlign: 'left',
+              width: '100%',
+              cursor: 'pointer',
+              position: 'relative',
+              transition: 'background 0.14s ease, color 0.14s ease, border-color 0.14s ease'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+              <Icon size={17} />
+              {!isCollapsed && (
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {item.label}
+                </span>
+              )}
+            </div>
+            {!isCollapsed && item.badge !== undefined && item.badge > 0 && (
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  background: item.id === 'inbox' ? 'var(--warning-light)' : 'var(--bg-subtle)',
+                  color: item.id === 'inbox' ? 'var(--warning)' : 'var(--text-primary)',
+                  padding: '1px 6px',
+                  borderRadius: '10px'
+                }}
+              >
+                {item.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <aside
       style={{
-        width: isCollapsed ? '68px' : '244px',
+        width: isCollapsed ? '72px' : '244px',
         position: 'fixed',
         top: 0,
         bottom: 0,
@@ -70,23 +222,22 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         display: 'flex',
         flexDirection: 'column',
         zIndex: 600,
-        padding: isCollapsed ? '12px 8px' : '12px 12px',
+        padding: isCollapsed ? '14px 10px' : '14px 12px',
         transition: 'width 0.18s ease, padding 0.18s ease'
       }}
       className="desktop-only-sidebar"
     >
-      {/* Top Brand + Collapse + Quick Actions */}
-      <div style={{ padding: isCollapsed ? '2px 0 10px' : '2px 4px 12px', borderBottom: '1px solid var(--border-subtle)' }}>
+      <div style={{ padding: isCollapsed ? '4px 0 12px' : '4px 6px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: isCollapsed ? 'center' : 'space-between', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-            <CadenceLogo size={28} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <CadenceLogo size={32} />
             {!isCollapsed && (
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '14.5px', color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+                <div style={{ fontWeight: 700, fontSize: '15.5px', color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
                   Cadence
                 </div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  Personal OS · Local
+                  Personal OS · Offline
                 </div>
               </div>
             )}
@@ -97,18 +248,19 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               onClick={handleToggleCollapse}
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="btn-ghost"
               style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '7px',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                padding: '6px',
+                borderRadius: '8px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--text-muted)'
+                justifyContent: 'center'
               }}
             >
-              <PanelLeftClose size={15} />
+              <PanelLeftClose size={16} />
             </button>
           )}
         </div>
@@ -119,161 +271,89 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             onClick={handleToggleCollapse}
             title="Expand sidebar"
             aria-label="Expand sidebar"
-            className="btn-ghost"
             style={{
               width: '100%',
-              marginTop: '8px',
-              padding: '6px',
-              borderRadius: '7px',
+              marginTop: '10px',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              padding: '7px',
+              borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--text-secondary)'
-            }}
-          >
-            <PanelLeftOpen size={15} />
-          </button>
-        )}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
-          <button
-            type="button"
-            onClick={onOpenQuickAdd}
-            className="btn btn-primary"
-            title="Quick Capture (C)"
-            aria-label="Quick Capture"
-            style={{
-              width: '100%',
-              borderRadius: '9px',
-              gap: '7px',
-              minHeight: '34px',
-              fontSize: '13px',
-              padding: isCollapsed ? '0' : '0 12px',
               justifyContent: 'center'
             }}
           >
-            <Plus size={15} />
-            {!isCollapsed && <span>Quick Capture</span>}
+            <PanelLeftOpen size={16} />
           </button>
+        )}
 
-          {onOpenSearch && (
-            <button
-              type="button"
-              onClick={onOpenSearch}
-              title="Command Palette (Cmd/Ctrl + K)"
-              aria-label="Open Command Palette"
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: isCollapsed ? 'center' : 'space-between',
-                padding: isCollapsed ? '7px' : '6px 10px',
-                borderRadius: '8px',
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-muted)',
-                fontSize: '12.5px',
-                cursor: 'pointer'
-              }}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                <Search size={13} />
-                {!isCollapsed && <span>Command...</span>}
-              </span>
-              {!isCollapsed && (
-                <kbd style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '4px', background: 'var(--bg-surface)', border: '1px solid var(--border-light)', color: 'var(--text-tertiary)' }}>
-                  ⌘K
-                </kbd>
-              )}
-            </button>
-          )}
-        </div>
+        <button
+          onClick={onOpenQuickAdd}
+          className="btn btn-primary"
+          title="Quick Capture (C)"
+          aria-label="Quick Capture"
+          style={{
+            width: '100%',
+            marginTop: '12px',
+            borderRadius: '9999px',
+            gap: '8px',
+            minHeight: '38px',
+            padding: isCollapsed ? '0' : '0 14px',
+            justifyContent: 'center'
+          }}
+        >
+          <Plus size={17} />
+          {!isCollapsed && <span>Quick Capture</span>}
+        </button>
+
+        {onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            title="Command Palette (Cmd/Ctrl + K)"
+            aria-label="Open Command Palette"
+            style={{
+              width: '100%',
+              marginTop: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              padding: isCollapsed ? '8px' : '7px 10px',
+              borderRadius: '9px',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-muted)',
+              fontSize: '12.5px',
+              cursor: 'pointer'
+            }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+              <Search size={14} />
+              {!isCollapsed && <span>Command...</span>}
+            </span>
+            {!isCollapsed && (
+              <kbd style={{ fontSize: '10.5px', padding: '1px 5px', borderRadius: '5px', background: 'var(--bg-surface)', border: '1px solid var(--border-light)' }}>
+                ⌘K
+              </kbd>
+            )}
+          </button>
+        )}
       </div>
 
-      {/* Navigation Groups */}
-      <nav aria-label="Workspace navigation" className="no-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '10px 0', display: 'flex', flexDirection: 'column', gap: isCollapsed ? '6px' : '12px' }}>
-        {NAV_GROUPS.map((group) => (
-          <div key={group.title}>
-            {!isCollapsed && (
-              <div
-                style={{
-                  padding: '2px 9px 4px',
-                  fontSize: '10.5px',
-                  fontWeight: 700,
-                  color: 'var(--text-tertiary)',
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase'
-                }}
-              >
-                {group.title}
-              </div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentScreen === item.id;
-                const badge = getBadge(item.badgeKey);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectScreen(item.id)}
-                    title={item.label}
-                    aria-label={item.label}
-                    aria-current={isActive ? 'page' : undefined}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: isCollapsed ? 'center' : 'space-between',
-                      padding: isCollapsed ? '8px' : '6px 9px',
-                      borderRadius: '8px',
-                      color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                      background: isActive ? 'var(--accent-light)' : 'transparent',
-                      border: isActive
-                        ? '1px solid color-mix(in srgb, var(--accent) 24%, transparent)'
-                        : '1px solid transparent',
-                      fontWeight: isActive ? 600 : 500,
-                      fontSize: '13px',
-                      textAlign: 'left',
-                      width: '100%',
-                      cursor: 'pointer',
-                      transition: 'background 0.14s ease, color 0.14s ease'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                      <Icon size={16} />
-                      {!isCollapsed && (
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {item.label}
-                        </span>
-                      )}
-                    </div>
-                    {!isCollapsed && badge > 0 && (
-                      <span
-                        style={{
-                          fontSize: '10.5px',
-                          fontWeight: 600,
-                          background: item.id === 'inbox' ? 'var(--warning-light)' : 'var(--bg-subtle)',
-                          color: item.id === 'inbox' ? 'var(--warning)' : 'var(--text-secondary)',
-                          padding: '1px 6px',
-                          borderRadius: '9999px'
-                        }}
-                      >
-                        {badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 0', display: 'flex', flexDirection: 'column' }}>
+        {renderNavGroup('Command', commandNav)}
+        {renderNavGroup('Execution', executionNav)}
+        {renderNavGroup('Memory', memoryNav)}
+        {renderNavGroup('Pulse', pulseNav)}
+        {renderNavGroup('System', systemNav)}
 
         {!isCollapsed && recentScreens.length > 0 && (
-          <div style={{ paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
+          <div style={{ marginTop: '6px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
             <div
               style={{
-                padding: '2px 9px 6px',
+                padding: '4px 10px',
                 fontSize: '10.5px',
                 fontWeight: 700,
                 color: 'var(--text-tertiary)',
@@ -283,67 +363,33 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             >
               Recent
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', padding: '0 8px' }}>
-              {recentScreens.map((screenId) => {
-                const meta = NAV_ITEMS_BY_ID[screenId];
-                if (!meta) return null;
-                return (
-                  <button
-                    key={screenId}
-                    type="button"
-                    onClick={() => onSelectScreen(screenId)}
-                    style={{
-                      fontSize: '11px',
-                      padding: '3px 8px',
-                      borderRadius: '9999px',
-                      background: 'var(--bg-subtle)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {meta.shortLabel || meta.label}
-                  </button>
-                );
-              })}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', padding: '4px 8px' }}>
+              {recentScreens.map((screenId) => (
+                <button
+                  key={screenId}
+                  type="button"
+                  onClick={() => onSelectScreen(screenId)}
+                  style={{
+                    fontSize: '11.5px',
+                    padding: '3px 8px',
+                    borderRadius: '9999px',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {SCREEN_LABELS[screenId]}
+                </button>
+              ))}
             </div>
           </div>
         )}
-      </nav>
+      </div>
 
-      {/* Bottom Profile / Invite */}
-      <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        {!isCollapsed && settings?.displayName && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-              <div
-                style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '7px',
-                  background: 'var(--accent-light)',
-                  color: 'var(--accent)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  flexShrink: 0
-                }}
-              >
-                {settings.displayName.charAt(0).toUpperCase()}
-              </div>
-              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {settings.displayName}
-              </span>
-            </div>
-            <span style={{ fontSize: '10.5px', color: 'var(--success)', fontWeight: 600 }}>Local</span>
-          </div>
-        )}
-
-        {onOpenInvite && (
+      {onOpenInvite && (
+        <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', marginTop: 'auto' }}>
           <button
-            type="button"
             onClick={onOpenInvite}
             title="Invite & Share App"
             aria-label="Invite & Share App"
@@ -351,24 +397,25 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: isCollapsed ? 'center' : 'flex-start',
-              gap: '8px',
-              padding: isCollapsed ? '8px' : '7px 10px',
-              borderRadius: '8px',
+              gap: '10px',
+              padding: isCollapsed ? '9px' : '8px 10px',
+              borderRadius: 'var(--radius-sm)',
               color: 'var(--text-secondary)',
               background: 'var(--bg-subtle)',
               fontWeight: 500,
-              fontSize: '12.5px',
+              fontSize: '13px',
               textAlign: 'left',
               width: '100%',
               border: '1px solid var(--border-subtle)',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
             }}
           >
-            <Share2 size={14} />
-            {!isCollapsed && <span>Share App</span>}
+            <Share2 size={16} />
+            {!isCollapsed && <span>Invite & Share App</span>}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 };

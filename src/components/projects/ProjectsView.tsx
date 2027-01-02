@@ -202,38 +202,23 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onNavigateTo }) => {
   };
 
   return (
-    <div className="page-shell">
+    <div className="page-wrapper" style={{ maxWidth: '1120px', margin: '0 auto', padding: '20px 18px 80px' }}>
       {!selectedProject ? (
         <>
-          <header className="page-header">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
             <div>
-              <h1 className="page-title">Projects</h1>
-              <p className="page-subtitle">
-                Dedicated project workspaces, health signals, and linked execution.
+              <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                Projects & Portfolio
+              </h2>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                Evidence-based project health, next actions, and linked execution.
               </p>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div className="segmented-control" role="tablist" aria-label="Project status filter">
-                {(['active', 'on_hold', 'completed', 'archived'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    role="tab"
-                    aria-selected={statusFilter === st}
-                    onClick={() => setStatusFilter(st)}
-                    className={`segmented-btn ${statusFilter === st ? 'is-active' : ''}`}
-                    style={{ textTransform: 'capitalize' }}
-                  >
-                    {st.replace('_', ' ')}
-                  </button>
-                ))}
-              </div>
-              <button type="button" onClick={openCreateModal} className="btn btn-primary btn-sm" style={{ gap: '5px' }}>
-                <Plus size={14} />
-                <span>New Project</span>
-              </button>
-            </div>
-          </header>
+            <button type="button" onClick={openCreateModal} className="btn btn-primary" style={{ gap: '6px' }}>
+              <Plus size={16} />
+              <span>New Project</span>
+            </button>
+          </div>
 
           {/* Portfolio Signals (only shown when real projects exist) */}
           {projects.length > 0 && (
@@ -263,15 +248,33 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ onNavigateTo }) => {
             </div>
           )}
 
+          {/* Status Filter Tabs */}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+            {(['active', 'on_hold', 'completed', 'archived'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ borderRadius: '9999px', textTransform: 'capitalize' }}
+              >
+                {st.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+
           {filteredProjects.length === 0 ? (
-            <div className="editorial-panel" style={{ padding: '44px 20px', textAlign: 'center' }}>
-              <FolderKanban size={30} style={{ color: 'var(--accent)', margin: '0 auto 10px' }} />
+            <div className="card empty-state" style={{ padding: '40px 20px', textAlign: 'center' }}>
+              <FolderKanban size={32} style={{ color: 'var(--accent)', margin: '0 auto 10px' }} />
               <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 No {statusFilter.replace('_', ' ')} projects
               </div>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Use <strong>New Project</strong> above to group tasks, track milestones, and monitor delivery health.
+              <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px', marginBottom: '14px' }}>
+                Create a project to group tasks, track next actions, and monitor delivery health.
               </div>
+              <button type="button" onClick={openCreateModal} className="btn btn-primary">
+                Create Project
+              </button>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '12px' }}>
