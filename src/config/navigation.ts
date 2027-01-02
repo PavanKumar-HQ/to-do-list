@@ -10,7 +10,6 @@ import {
   ListTodo,
   Brain,
   Network,
-  Sparkles,
   FileText,
   BookOpen,
   FolderSearch,
@@ -61,7 +60,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     items: [
       { id: 'memory', label: 'Memory Vault', shortLabel: 'Memory', group: 'Knowledge', icon: Brain },
       { id: 'graph', label: 'Knowledge Graph', shortLabel: 'Graph', group: 'Knowledge', icon: Network },
-      { id: 'assistant', label: 'Recall & Assistant', shortLabel: 'Assistant', group: 'Knowledge', icon: Sparkles },
+      { id: 'assistant', label: 'Recall & Assistant', shortLabel: 'Assistant', group: 'Knowledge', icon: FolderSearch },
       { id: 'notes', label: 'Notes & Ideas', shortLabel: 'Notes', group: 'Knowledge', icon: FileText },
       { id: 'vault', label: 'Vault', group: 'Knowledge', icon: FolderSearch }
     ]

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Search, ShieldCheck, Check, Cpu, ArrowRight, RefreshCw } from 'lucide-react';
+import { Search, ShieldCheck, Check, Cpu, ArrowRight, RefreshCw } from 'lucide-react';
 import {
   LocalAIService,
   getLocalAIConfig,

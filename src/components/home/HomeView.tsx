@@ -41,6 +41,14 @@ import { LifeLoadExplanationModal } from './LifeLoadExplanationModal';
 import { MomentumCard } from './MomentumCard';
 import { MissedRemindersBanner } from '../reminders/MissedRemindersBanner';
 import { checkMissedReminders, refreshNextReminderTimer } from '../../services/notificationService';
+import { KnowledgeGraphService, type GraphSnapshot } from '../../services/knowledgeGraphService';
+import {
+  WorkloadDonutChart,
+  WeeklyVelocityChart,
+  ConsistencyHeatmap28,
+  TodayTimeStrip,
+  MiniKnowledgeGraph
+} from './HomeVisuals';
 import { eventBus } from '../../services/eventBus';
 import type {
   AttentionItem,
@@ -112,6 +120,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
     lifeLoad: LifeLoadAssessment | null;
     minimumDayTasks: TaskItem[];
   }>({ attentionItems: [], lifeLoad: null, minimumDayTasks: [] });
+  const [graphSnapshot, setGraphSnapshot] = useState<GraphSnapshot | null>(null);
 
   const parsedCapture = useMemo(() => {
     if (!captureText.trim()) return null;
@@ -130,6 +139,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   useEffect(() => {
     refreshAttention();
     checkMissedReminders().then(setMissedReminders);
+    KnowledgeGraphService.buildGraph().then(setGraphSnapshot).catch(() => {});
 
     const unsubMissed = eventBus.subscribe('MISSED_REMINDERS', (e) => {
       if (e.data?.items) setMissedReminders(e.data.items);
@@ -153,6 +163,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
   }, []);
 
   const allTasks = useLiveQuery(() => db.tasks.filter((t) => !t.deletedAt).toArray(), []) || [];
+  const habits = useLiveQuery(() => db.habits.filter((h) => !h.deletedAt).toArray(), []) || [];
+  const habitLogs = useMemo(
+    () => habits.flatMap((h) => (h.completedDates || []).map((date) => ({ date }))),
+    [habits]
+  );
   const activeProjects = useLiveQuery(() => db.projects.filter((p) => !p.deletedAt && p.status === 'active').limit(4).toArray(), []) || [];
   const openLoopsList = useLiveQuery(() => db.openLoops.filter((l) => !l.deletedAt && l.status === 'open').limit(4).toArray(), []) || [];
   const recentMemories = useLiveQuery(() => db.memories.filter((m) => !m.deletedAt && !m.archivedAt).reverse().limit(4).toArray(), []) || [];
@@ -396,6 +411,13 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
         </div>
       )}
 
+      {/* Interactive Visual Data Strip (Donut + 7-Day Velocity + 28-Day Rhythm) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+        <WorkloadDonutChart tasks={allTasks} onNavigateTasks={() => onNavigateTo('tasks')} />
+        <WeeklyVelocityChart tasks={allTasks} habitLogs={habitLogs} />
+        <ConsistencyHeatmap28 tasks={allTasks} habitLogs={habitLogs} memories={recentMemories} />
+      </div>
+
       {/* Main Mobile-First Split Workspace */}
       <div className="home-workspace-grid">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', minWidth: 0 }}>
@@ -511,6 +533,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
               </div>
             </section>
           )}
+
+          {/* Today's Time Window Visual Strip */}
+          <TodayTimeStrip
+            events={todayEvents}
+            tasks={todayTasks}
+            reminders={todayReminders}
+            onNavigateCalendar={() => onNavigateTo('calendar')}
+          />
 
           {/* Today's Focus & Schedule */}
           <section>
@@ -735,63 +765,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigateTo, onOpenQuickAdd
 
         {/* Supporting Context Rail */}
         <aside className="home-rail">
-          {/* 7-Day Visual Completion Chart */}
-          <section className="editorial-panel" style={{ padding: '14px' }}>
-            {(() => {
-              const days = Array.from({ length: 7 }, (_, i) => {
-                const d = new Date();
-                d.setDate(d.getDate() - (6 - i));
-                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                const count = allTasks.filter((t) => t.status === 'completed' && (t.completedAt || '').startsWith(iso)).length;
-                return {
-                  iso,
-                  label: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
-                  count,
-                  isToday: i === 6
-                };
-              });
-              const maxCount = Math.max(1, ...days.map((d) => d.count));
-              const completedToday = allTasks.filter((t) => t.status === 'completed' && (t.completedAt || '').startsWith(todayStr)).length;
-              const totalToday = completedToday + todayTasks.length;
-              const pctToday = totalToday > 0 ? Math.round((completedToday / totalToday) * 100) : 0;
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 650, color: 'var(--text-primary)' }}>7-Day Output</span>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
-                      {completedToday}/{totalToday} today
-                    </span>
-                  </div>
-                  <div style={{ height: '5px', borderRadius: '9999px', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
-                    <div style={{ width: `${pctToday}%`, height: '100%', background: 'var(--accent)', borderRadius: '9999px', transition: 'width 0.2s ease' }} />
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px', alignItems: 'end', height: '58px', paddingTop: '6px' }}>
-                    {days.map((d) => {
-                      const barPct = d.count === 0 ? 10 : Math.round((d.count / maxCount) * 100);
-                      return (
-                        <div key={d.iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
-                          <div
-                            title={`${d.count} completed`}
-                            style={{
-                              width: '100%',
-                              maxWidth: '18px',
-                              height: `${barPct}%`,
-                              minHeight: '4px',
-                              borderRadius: '4px',
-                              background: d.isToday ? 'var(--accent)' : d.count > 0 ? 'var(--success)' : 'var(--border-light)'
-                            }}
-                          />
-                          <span style={{ fontSize: '10px', fontWeight: d.isToday ? 700 : 500, color: d.isToday ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                            {d.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-          </section>
+          <MiniKnowledgeGraph snapshot={graphSnapshot} onOpenGraph={() => onNavigateTo('graph')} />
 
           <MomentumCard todayStr={todayStr} onNavigateTo={onNavigateTo} />
 
